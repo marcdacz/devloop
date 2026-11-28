@@ -76,3 +76,16 @@ class PrivacyTests(unittest.TestCase):
         for url in ["https://example.com/search", "http://user:pass@localhost/a"]:
             with self.assertRaises(ValueError):
                 p.url(url)
+
+    def test_builtin_policy_without_project_file(self):
+        p = DemoPolicy.load(self.root)
+        self.assertIn("[data-sensitive]", p.browser_selectors)
+        self.assertIn('input[type="password"]', p.browser_selectors)
+        self.assertEqual(p.headers({"Authorization": "sentinel"}), {"Authorization": MASK})
+        self.assertEqual(p.body({"password": "sentinel"}), {"password": MASK})
+
+    def test_browser_attribute_selector_and_section_transition(self):
+        p = self.policy('[browser]\n[data-private]\n[api]\n$.name\n[terminal]\n*PRIVATE=*\n')
+        self.assertIn("[data-private]", p.browser_selectors)
+        self.assertEqual(p.body({"name": "sentinel"}), {"name": MASK})
+        self.assertEqual(p.terminal("PRIVATE=sentinel"), MASK)
