@@ -8,3 +8,24 @@ harness = "codex"
 provider = "ollama"
 model = "qwen3-coder:30b"
 timeout_seconds = 900
+
+# Replace placeholders with model IDs supported by your installation.
+[agents.planner]
+harness = "codex"
+provider = "openai"
+model = "CONFIGURE_PLANNER_MODEL"
+
+[agents.reviewer]
+harness = "codex"
+provider = "openai"
+model = "CONFIGURE_REVIEWER_MODEL"
+
+# Cloud fallback is opt-in; uncomment after configuring a model.
+# [agents.fallback]
+# harness = "codex"
+# provider = "openai"
+# model = "CONFIGURE_FALLBACK_MODEL"
+
+[workflow]
+local_attempts = 2
+validation_commands = [["make", "validate"]]
