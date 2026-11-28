@@ -9,6 +9,9 @@ description = "Harness-agnostic local-first development orchestration"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+browser = ["playwright==1.52.0", "Pillow==11.2.1"]
+
 [project.scripts]
 devloop = "devloop.cli:main"
 
