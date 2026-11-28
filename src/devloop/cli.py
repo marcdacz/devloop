@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 import tomllib
 import json
+from .skills import install, version, NAMES
 from .workflow import Workflow, digest
 
 from .harnesses.base import AgentRequest
@@ -12,6 +13,9 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, default=Path("devloop.toml"))
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor")
+    skills = sub.add_parser("skills")
+    skills.add_argument("action", choices=["list", "install"])
+    skills.add_argument("--harness", choices=["codex", "claude"], default="codex")
     run = sub.add_parser("exec")
     run.add_argument("--agent", default="implementer")
     run.add_argument("--prompt", required=True)
@@ -31,6 +35,12 @@ def main(argv=None):
         command.add_argument("task")
     args = parser.parse_args(argv)
     try:
+        if args.command == "skills":
+            if args.action == "list":
+                print(json.dumps({name: version(name) for name in NAMES}, indent=2))
+            else:
+                print("\n".join(install(Path.cwd(), args.harness)))
+            return 0
         with args.config.open("rb") as f:
             config = tomllib.load(f)
         harnesses = config["harnesses"]

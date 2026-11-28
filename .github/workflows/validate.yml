@@ -24,3 +24,9 @@ jobs:
       - run: make validate
       - run: devloop --help
       - run: python -m pip wheel --no-deps . -w dist
+      - name: Verify installed wheel skills
+        run: |
+          python -m venv /tmp/devloop-wheel-test
+          /tmp/devloop-wheel-test/bin/pip install --no-deps dist/*.whl
+          cd /tmp
+          /tmp/devloop-wheel-test/bin/devloop skills list

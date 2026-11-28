@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from contextlib import contextmanager
 
+from .skills import instruction, version, ROLES
 from .harnesses.base import AgentRequest
 from .harnesses.registry import get_adapter
 
@@ -95,6 +96,7 @@ class Workflow:
             return dict(row)
 
     def agent(self, role, prompt, write=False):
+        prompt = instruction(role) + "\n\n# Task context\n" + prompt
         a = self.config["agents"][role]
         h = self.config["harnesses"][a["harness"]]
         return self.adapter_factory(h["type"], h.get("command")).execute(
@@ -168,11 +170,11 @@ class Workflow:
             for role in roles:
                 result = self.agent(role, "Implement approved plan. Inspect existing changes and run tests. Do not commit or publish.\n"+row["plan"], True)
                 passed = result.status == "completed" and self.validator()
-                evidence.append({"role":role, "status":result.status, "validation":passed, "duration_seconds":result.duration_seconds})
+                evidence.append({"role":role, "skill_version":version(ROLES[role]), "status":result.status, "validation":passed, "duration_seconds":result.duration_seconds})
                 if passed:
                     before = self.snapshot()
                     review = self.agent("reviewer", "Review actual changes against approved plan. Do not edit. Return findings and acceptance evidence for human review.\n"+row["plan"])
-                    evidence.append({"role":"reviewer","status":review.status,"duration_seconds":review.duration_seconds})
+                    evidence.append({"role":"reviewer","skill_version":version(ROLES["reviewer"]),"status":review.status,"duration_seconds":review.duration_seconds})
                     # Never infer approval from a model exit code.
                     state = "awaiting_review" if review.status == "completed" and review.output.strip() else "blocked"
                     if state == "awaiting_review":
