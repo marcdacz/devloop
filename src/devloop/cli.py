@@ -22,6 +22,10 @@ def main(argv=None):
     approve = sub.add_parser("approve")
     approve.add_argument("task")
     approve.add_argument("--revision", required=True)
+    review = sub.add_parser("review-approve")
+    review.add_argument("task")
+    review.add_argument("--revision", required=True)
+    sub.add_parser("events")
     for name in ("run", "status"):
         command = sub.add_parser(name)
         command.add_argument("task")
@@ -33,9 +37,14 @@ def main(argv=None):
         agents = config["agents"]
         if not harnesses or not agents:
             raise ValueError("At least one harness and agent required")
-        if args.command in {"plan", "approve", "run", "status"}:
+        if args.command in {"plan", "approve", "run", "status", "review-approve", "events"}:
             workflow = Workflow(Path.cwd(), config)
-            if args.command == "plan":
+            if args.command == "events":
+                print(json.dumps(workflow.events(), indent=2))
+            elif args.command == "review-approve":
+                workflow.review_approve(args.task, args.revision)
+                print("Review approved; demo and PR gates are separate")
+            elif args.command == "plan":
                 plan = workflow.plan(args.task, args.request)
                 print(plan)
                 print("Revision:", digest(plan))
