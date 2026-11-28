@@ -31,7 +31,7 @@ jobs:
           cd /tmp
           /tmp/devloop-wheel-test/bin/devloop skills list
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
