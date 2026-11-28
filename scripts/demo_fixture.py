@@ -14,7 +14,7 @@ from devloop.demo_render import compose, render
 HTML=b"""<!doctype html><html><head><style>
 body{background:#172436;color:#edf6ff;font:28px Arial;padding:70px}
 button,input{font:26px Arial;padding:16px;border-radius:8px}
-button{background:#0d9488;color:white}li{margin:18px}#results{padding:30px;background:#25384d;margin-top:30px}
+button{background:#0d9488;color:white}li{margin:18px}#results{padding:30px;background:#25384d;margin-top:30px;max-width:900px;line-height:1.6}
 </style></head><body><h1>Task search</h1><input id="query" value="search">
 <button id="search">Search</button><div id="results">Ready to search</div>
 <script>document.querySelector('#search').onclick=async()=>{const r=await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:document.querySelector('#query').value})});const d=await r.json();document.querySelector('#results').textContent=d.count+' matching tasks: '+d.tasks.join(' | ')}</script></body></html>"""
@@ -64,8 +64,10 @@ def main():
             cap.save(api,"preview","api")
         finally:
             server.shutdown();server.server_close();thread.join()
-        terminal=cap.command([sys.executable,"-c",
-            "from search import search; assert search(['Search API','Docs'],'search') == ['Search API']; print('PASS: filters matching tasks'); print('Validation complete')"])
+        (root/"verify_search.py").write_text("from search import search\nassert search([\"Search API\",\"Docs\"],\"search\") == [\"Search API\"]\nprint(\"PASS: filters matching tasks\")\nprint(\"Validation complete\")\n")
+        terminal=cap.command([sys.executable,"verify_search.py"])
+        # Explicit safe display label for this fixed synthetic command, not raw argv.
+        terminal["command_label"]="python verify_search.py"
         assert terminal["passed"]
         cap.save(terminal,"preview","terminal")
         diff=cap.diff()
@@ -73,7 +75,7 @@ def main():
         cap.save(diff,"preview","diff")
         scenes=[]
         for kind,caption,targets in [
-            ("browser","Search returns two matching tasks",["frame:1","frame:2"]),
+            ("browser","Search returns two matching tasks",["frame:1","frame:3"]),
             ("api","Inspect the query and JSON response",["request.body","response.body"]),
             ("terminal","The real search assertion passes",["lines:1-2","result"]),
             ("diff","Filter tasks by case-insensitive query",["hunk:1"])]:
