@@ -1,4 +1,5 @@
 import json
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,8 +33,34 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("<script>alert(1)</script>",html)
         self.assertIn('data-width="1920"',html)
         self.assertIn('window.__timelines["root"]',html)
-        self.assertIn("Privacy and publication review pending",html)
+        self.assertIn("<h1>Thanks</h1>",html)
+        self.assertNotIn("EVIDENCE SUMMARY",html)
+        self.assertIn("app-window terminal",html)
+        self.assertIn("[command not recorded]",html)
+        self.assertEqual(json.loads((folder/"review.json").read_text())["publication_status"],"blocked_pending_review")
         self.assertEqual((folder/"gsap.min.js").read_bytes(),self.gsap.read_bytes())
+
+    def test_browser_overlay_and_stationary_window(self):
+        raw=b"synthetic image"
+        (self.root/"captures/frame.png").write_bytes(raw)
+        record={"type":"browser","policy_revision":"policy",
+                "redaction":"applied_not_verified","passed":True,
+                "url":"http://127.0.0.1:8080/",
+                "frames":[{"asset":"frame.png","sha256":hashlib.sha256(raw).hexdigest(),
+                           "focus":[100,120,200,50],"phase":"before_click"}]}
+        (self.root/"captures/browser.json").write_text(json.dumps(record))
+        scene=self.manifest["scenes"][0]
+        scene.update(type="browser",asset="captures/browser.json",
+                     focus=[{"target":"frame:0","effect":"zoom"}])
+        folder,_=compose(self.root,self.manifest,"policy",self.gsap)
+        html=(folder/"index.html").read_text()
+        self.assertIn('class="overlay amber"',html)
+        self.assertIn('class="outline"',html)
+        self.assertIn('class="ripple"',html)
+        self.assertIn('class="app-window browser"',html)
+        self.assertIn('class="address"',html)
+        self.assertIn('#scene2 .camera',html)
+        self.assertNotIn('tl.to("#scene2 .app-window"',html)
 
     def test_render_contract(self):
         info={"streams":[{"codec_type":"video","width":1920,"height":1080,
