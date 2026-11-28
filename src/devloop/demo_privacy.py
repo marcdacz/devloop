@@ -83,17 +83,25 @@ def parse(text):
     return sections
 
 def match_path(pattern, parts):
+    """Match a path or an excluded ancestor; ** consumes zero or more segments."""
+    from functools import lru_cache
     pattern = pattern.rstrip("/")
-    tokens = pattern.split("/")
-    def match(i, j):
-        if i == len(tokens):
-            return j == len(parts)
-        if tokens[i] == "**":
-            return match(i+1, j) or (j < len(parts) and match(i,j+1))
-        return j < len(parts) and fnmatchcase(parts[j], tokens[i]) and match(i+1,j+1)
+    tokens = tuple(pattern.split("/"))
+    parts = tuple(parts)
     if "/" not in pattern:
         return any(fnmatchcase(part, pattern) for part in parts)
-    return any(match(0, end) for end in range(1, len(parts)+1))
+
+    @lru_cache(maxsize=None)
+    def match(i, j):
+        if i == len(tokens):
+            # A matched directory excludes its descendants as well.
+            return True
+        if tokens[i] == "**":
+            return match(i + 1, j) or (j < len(parts) and match(i, j + 1))
+        return (j < len(parts) and fnmatchcase(parts[j], tokens[i])
+                and match(i + 1, j + 1))
+
+    return match(0, 0)
 
 @dataclass(frozen=True)
 class DemoPolicy:
