@@ -1,0 +1,40 @@
+name: Synthetic demo
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/demo-composition', main]
+    paths:
+      - 'src/devloop/demo_*.py'
+      - 'scripts/demo_fixture.py'
+      - '.github/workflows/demo.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e '.[browser]'
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm install --prefix "$RUNNER_TEMP/demo-tools" --save-exact hyperframes@0.9.104 gsap@3.14.2
+      - run: '"$RUNNER_TEMP/demo-tools/node_modules/.bin/hyperframes" browser ensure'
+      - name: Render synthetic fixture
+        run: |
+          python scripts/demo_fixture.py \
+            --gsap "$RUNNER_TEMP/demo-tools/node_modules/gsap/dist/gsap.min.js" \
+            --hyperframes "$RUNNER_TEMP/demo-tools/node_modules/.bin/hyperframes" \
+            --output "$RUNNER_TEMP/demo-output/devloop-demo.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devloop-synthetic-demo
+          path: ${{ runner.temp }}/demo-output/devloop-demo.mp4
+          if-no-files-found: error
+          retention-days: 7
