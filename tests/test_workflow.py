@@ -23,7 +23,9 @@ class WorkflowTests(unittest.TestCase):
     def workflow(self, outcomes, checks):
         self.fake = Fake(outcomes)
         checks = iter(checks)
-        return Workflow(Path(self.temp.name),self.config,lambda *a:self.fake,lambda:next(checks))
+        w = Workflow(Path(self.temp.name),self.config,lambda *a:self.fake,lambda:next(checks))
+        w.snapshot = lambda: "test-revision"
+        return w
     def approved(self,w):
         w.save_plan("1","plan")
         w.approve("1",digest("plan"))
@@ -61,3 +63,27 @@ class WorkflowTests(unittest.TestCase):
         w=self.workflow(["completed","failed"],[True])
         self.approved(w)
         self.assertEqual(w.run("1"),"blocked")
+
+    def test_review_approval(self):
+        w=self.workflow(["completed","completed"],[True])
+        self.approved(w)
+        self.assertEqual(w.run("1"),"awaiting_review")
+        self.assertEqual(w.status("1")["review"],"evidence")
+        w.review_approve("1","test-revision")
+        self.assertEqual(w.status("1")["state"],"review_approved")
+
+    def test_changed_workspace_blocks_approval(self):
+        w=self.workflow(["completed","completed"],[True])
+        self.approved(w)
+        w.run("1")
+        w.snapshot=lambda:"changed"
+        with self.assertRaises(ValueError):
+            w.review_approve("1","test-revision")
+
+    def test_outbox_persistence(self):
+        w=self.workflow(["completed","completed"],[True])
+        self.approved(w)
+        w.run("1")
+        other=self.workflow([],[])
+        self.assertEqual([e["event"] for e in other.events()],
+                         ["approval_required","review_required"])
