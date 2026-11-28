@@ -32,3 +32,6 @@ Create a locally rendered MP4 that allows a reviewer to understand and verify an
 - Keep capture scripts reproducible and use local rendering by default.
 - Do not claim a demo substitutes for tests or independent review.
 - Stop and report missing tools, unsafe data or unverified criteria.
+
+## .demoignore policy
+Read the project's root .demoignore before any capture. Apply built-in mandatory secret exclusions plus project rules; project rules cannot weaken defaults. The format is described in references/demoignore.md. Enforce rules in capture adapters before persistence, model handoff, rendering or sharing. Fail closed on invalid rules, unsupported capture types, or uncertain redaction. Use synthetic fixtures and isolated profiles even when an ignore file exists. Browser video must be masked before recording starts; discard any unsafe recording. Never rely on post-render overlays to remove secrets.
