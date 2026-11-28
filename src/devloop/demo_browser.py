@@ -43,7 +43,7 @@ class BrowserCapture(Capture):
                     response = page.goto(url,wait_until="load",timeout=10000)
                     if response is None or not response.ok:
                         raise CaptureError("Fixture navigation failed")
-                    def frame():
+                    def frame(focus_selector=None):
                         if blocked or not permitted(page.url) or len(context.pages)!=1 or len(page.frames)!=1:
                             raise CaptureError("Unsupported browser navigation or embedded frame")
                         # Validate as CSS, not Playwright's extended selector syntax.
@@ -54,7 +54,17 @@ class BrowserCapture(Capture):
                             animations="disabled",caret="hide",timeout=5000)
                         if blocked or not permitted(page.url) or len(page.frames)!=1 or len(context.pages)!=1:
                             raise CaptureError("Browser changed during capture")
-                        frames.append(data)
+                        focus = None
+                        if focus_selector is not None:
+                            rect = page.locator("css="+focus_selector).bounding_box()
+                            if rect is None:
+                                raise CaptureError("Focus target not visible")
+                            x,y = max(0,rect["x"]),max(0,rect["y"])
+                            right,bottom = min(1280,rect["x"]+rect["width"]),min(720,rect["y"]+rect["height"])
+                            if right<=x or bottom<=y:
+                                raise CaptureError("Focus target outside viewport")
+                            focus = [x,y,right-x,bottom-y]
+                        frames.append((data,focus))
                     frame()
                     for action in actions:
                         if not isinstance(action,dict) or action.get("type") not in {"click","fill","assert_text"}:
@@ -71,7 +81,7 @@ class BrowserCapture(Capture):
                         else:
                             from playwright.sync_api import expect
                             expect(locator).to_contain_text(action["value"],timeout=5000)
-                        frame()
+                        frame(action.get("focus_selector", selector))
                     context.close()
                 finally:
                     browser.close()
@@ -91,11 +101,13 @@ class BrowserCapture(Capture):
         target.mkdir(mode=0o700)
         try:
             evidence=[]
-            for i,data in enumerate(frames):
+            for i,(data,focus) in enumerate(frames):
                 name=f"frame-{i:03d}.png"
                 with (target/name).open("xb") as f:
                     f.write(data)
                 evidence.append({"asset":f"{scene}/{name}","sha256":hashlib.sha256(data).hexdigest()})
+                if focus is not None:
+                    evidence[-1]["focus"]=focus
             record=self.record("browser",passed=True,frames=evidence,actions_count=len(actions))
             return self.save(record,task,scene)
         except Exception:
