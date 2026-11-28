@@ -1,6 +1,8 @@
 import argparse
 from pathlib import Path
 import tomllib
+import json
+from .workflow import Workflow, digest
 
 from .harnesses.base import AgentRequest
 from .harnesses.registry import get_adapter
@@ -14,6 +16,15 @@ def main(argv=None):
     run.add_argument("--agent", default="implementer")
     run.add_argument("--prompt", required=True)
     run.add_argument("--write", action="store_true")
+    plan = sub.add_parser("plan")
+    plan.add_argument("task")
+    plan.add_argument("--request", required=True)
+    approve = sub.add_parser("approve")
+    approve.add_argument("task")
+    approve.add_argument("--revision", required=True)
+    for name in ("run", "status"):
+        command = sub.add_parser(name)
+        command.add_argument("task")
     args = parser.parse_args(argv)
     try:
         with args.config.open("rb") as f:
@@ -22,6 +33,24 @@ def main(argv=None):
         agents = config["agents"]
         if not harnesses or not agents:
             raise ValueError("At least one harness and agent required")
+        if args.command in {"plan", "approve", "run", "status"}:
+            workflow = Workflow(Path.cwd(), config)
+            if args.command == "plan":
+                plan = workflow.plan(args.task, args.request)
+                print(plan)
+                print("Revision:", digest(plan))
+            elif args.command == "approve":
+                workflow.approve(args.task, args.revision)
+                print("Approved")
+            elif args.command == "run":
+                state = workflow.run(args.task)
+                print(state)
+                return 0 if state == "awaiting_review" else 1
+            else:
+                state = workflow.status(args.task)
+                state["revision"] = digest(state["plan"])
+                print(json.dumps(state, indent=2))
+            return 0
         if args.command == "doctor":
             healthy = True
             for name, h in harnesses.items():
