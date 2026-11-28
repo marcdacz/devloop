@@ -32,9 +32,16 @@ jobs:
             --gsap "$RUNNER_TEMP/demo-tools/node_modules/gsap/dist/gsap.min.js" \
             --hyperframes "$RUNNER_TEMP/demo-tools/node_modules/.bin/hyperframes" \
             --output "$RUNNER_TEMP/demo-output/devloop-demo.mp4"
-      - uses: actions/upload-artifact@v4
+      - name: Upload rendered demo
+        id: video
+        uses: actions/upload-artifact@v4
         with:
           name: devloop-synthetic-demo
           path: ${{ runner.temp }}/demo-output/devloop-demo.mp4
           if-no-files-found: error
           retention-days: 7
+      - name: Add download link to summary
+        run: |
+          echo '### DevLoop demo video' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Download MP4 ZIP artifact](${{ steps.video.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Artifact ID: ${{ steps.video.outputs.artifact-id }}' >> "$GITHUB_STEP_SUMMARY"
