@@ -89,3 +89,13 @@ class PrivacyTests(unittest.TestCase):
         self.assertIn("[data-private]", p.browser_selectors)
         self.assertEqual(p.body({"name": "sentinel"}), {"name": MASK})
         self.assertEqual(p.terminal("PRIVATE=sentinel"), MASK)
+
+    def test_recursive_glob_zero_or_more_directories(self):
+        p = self.policy("private/**\n")
+        for path in ("key.pem", "a/key.pem", "a/b/key.pem",
+                     "private", "private/nested/data", "secrets", "a/secrets/nested"):
+            with self.subTest(path=path):
+                self.assertTrue(p.excluded(path))
+        for path in ("key.pem.example", "src/key.py", "a/private/data"):
+            with self.subTest(path=path):
+                self.assertFalse(p.excluded(path))
