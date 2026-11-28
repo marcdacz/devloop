@@ -1,0 +1,71 @@
+import tempfile
+import unittest
+from pathlib import Path
+from devloop.demo_privacy import DemoPolicy, MASK
+
+class PrivacyTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def policy(self, text=""):
+        (self.root/".demoignore").write_text(text)
+        return DemoPolicy.load(self.root)
+
+    def test_default_and_custom_paths(self):
+        p = self.policy("private/**\n")
+        for path in [".env","nested/.env.local","key.pem","a/b/key.pem","secrets/a","a/secrets/a","private/a"]:
+            self.assertTrue(p.excluded(path), path)
+        self.assertFalse(p.excluded("src/main.py"))
+
+    def test_invalid_rules(self):
+        for text in ["!secret", "../secret", "/secret", "[unknown]", "[api]\n$.a[0]", "a/**b"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self.policy(text)
+
+    def test_path_escape_and_symlink(self):
+        p = self.policy()
+        (self.root/"link").symlink_to(self.root/"outside")
+        for path in ["../secret","/etc/passwd","link"]:
+            with self.assertRaises(ValueError):
+                p.excluded(path)
+
+    def test_headers(self):
+        p = self.policy("[api]\nAccept\n")
+        result = p.headers({"aUtHoRiZaTiOn":"sentinel","X-Custom":"sentinel","Accept":"sentinel","Content-Type":"application/json"})
+        self.assertEqual(result,{"aUtHoRiZaTiOn":MASK,"X-Custom":MASK,"Accept":MASK,"Content-Type":"application/json"})
+
+    def test_nested_and_arrays(self):
+        p = self.policy("[api]\n$.users[*].name\n$.profile.address\n")
+        original = {"users":[{"name":"sentinel","password":"sentinel","id":1}],
+                    "profile":{"address":"sentinel","nested":{"access_token":"sentinel"}}}
+        result = p.body(original)
+        self.assertNotIn("sentinel",str(result))
+        self.assertEqual(result["users"][0]["id"],1)
+        self.assertEqual(original["users"][0]["name"],"sentinel")
+
+    def test_root_array(self):
+        p = self.policy("[api]\n$.name\n")
+        self.assertEqual(p.body([{"name":"sentinel"}]),[{"name":MASK}])
+
+    def test_opaque_and_wrong_shape(self):
+        p = self.policy("[api]\n$.users[*].name\n")
+        for value in ["sentinel", {"users":"sentinel"}]:
+            with self.assertRaises(ValueError):
+                p.body(value)
+
+    def test_terminal(self):
+        p = self.policy("[terminal]\n*CUSTOM_VALUE=*\n")
+        result = p.terminal("ok\nAPI_KEY=sentinel\npassword: sentinel\nCUSTOM_VALUE=sentinel\n")
+        self.assertNotIn("sentinel",result)
+        self.assertTrue(result.startswith("ok"))
+        with self.assertRaises(ValueError):
+            p.terminal("unsafe\routput")
+
+    def test_policy_revision_and_browser(self):
+        first = self.policy()
+        second = self.policy("[browser]\n.user-email\n")
+        self.assertNotEqual(first.revision,second.revision)
+        self.assertIn(".user-email",second.browser_selectors)
+        self.assertIn('[data-sensitive]',second.browser_selectors)
