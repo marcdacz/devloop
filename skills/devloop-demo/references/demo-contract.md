@@ -17,8 +17,9 @@ Manifest example:
   "title": "Search photos",
   "base_ref": "main",
   "revision": "resolved-commit-or-diff-hash",
+  "criteria": ["AC-1"],
   "scenes": [
-    {"id":"search","type":"browser","criteria":["AC-1"],"caption":"Search returns matching photos","asset":"captures/search.webm"}
+    {"id":"search","type":"browser","criteria":["AC-1"],"caption":"Search returns matching photos","asset":"captures/search.json","focus":[{"target":"frame:1","effect":"zoom"}]}
   ]
 }
 ```
@@ -36,3 +37,8 @@ Use relative paths confined to the artifact directory. Supported scene types: br
 Use localhost, synthetic data, disposable services, sanitized logs and isolated browser profiles. Exclude authorization headers, cookies, tokens and secrets. Do not publish raw captures by default. Do not expose public URLs or upload recordings without explicit approval.
 
 Apply the root `.demoignore` policy before capturing or storing evidence. Record policy hash and redaction status in result.json without storing sensitive values. See demoignore.md. Missing project policy uses mandatory defaults; unsafe or unverified scenes are blocked.
+
+## Approved cinematic focus design
+Use the approved dark, 1080p/30fps preview as the visual baseline. Keep the chapter indicator and captions fixed outside the capture panel. Start with full context, smoothly zoom/pan to the action, hold on the result, then reset before the next scene. Default target zoom is 150% (clamped to fit the whole target); use subtle spotlighting and background dimming. No voiceover by default.
+Every feature scene requires one or more focus steps: browser `frame:N` with recorded element geometry, API `request.body`, `request.url`, `response.status` or `response.body`, terminal `lines:2-4` or `result`, diff `hunk:1`. Terminal line and diff hunk numbering starts at one; browser frames start at zero. A focus step has `target`, `effect` (zoom or spotlight) and optional `hold_seconds` (1–10, default 3).
+Manifest version 1 uses top-level `criteria` (all expected acceptance criterion IDs), and each scene references a sanitized JSON capture record under captures/ with its own criteria and focus steps. Browser evidence references masked PNG frames and their SHA-256 digests; no raw continuous recording. Compile before rendering, reject invalid references, and report unmapped criteria separately. Compilation never certifies privacy or authorizes publication. Renderer must independently verify asset integrity at use time and preserve the publication gate.
