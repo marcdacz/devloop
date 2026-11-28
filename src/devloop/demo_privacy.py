@@ -9,6 +9,7 @@ from fnmatch import fnmatchcase
 import hashlib
 import json
 import re
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 MASK = "[REDACTED]"
 DEFAULT = """
@@ -63,7 +64,7 @@ def parse(text):
         if line in ("[browser]", "[api]", "[terminal]"):
             section = line[1:-1]
             continue
-        if line.startswith("[") and line.endswith("]"):
+        if section != "browser" and line.startswith("[") and line.endswith("]"):
             raise ValueError(f"Unknown section on line {number}")
         if section == "files":
             if line.startswith(("!", "/", "~")) or "\\" in line or any(
@@ -130,6 +131,21 @@ class DemoPolicy:
         if not candidate.resolve().is_relative_to(self.root):
             raise ValueError("Evidence path escapes workspace")
         return any(match_path(rule, p.parts) for rule in self.rules["files"])
+
+    def url(self, url):
+        """Only local HTTP(S) URLs; mask every query value, omit fragment."""
+        parsed = urlsplit(url)
+        if (parsed.scheme not in {"http", "https"} or
+                parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or
+                parsed.username is not None or parsed.password is not None):
+            raise ValueError("Unsafe demo URL")
+        # Validate port and reject control characters before display.
+        _ = parsed.port
+        if any(ord(c) < 32 or ord(c) == 127 for c in url):
+            raise ValueError("Unsafe demo URL")
+        query = urlencode([(key, MASK) for key, _ in parse_qsl(
+            parsed.query, keep_blank_values=True, strict_parsing=True)])
+        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, query, ""))
 
     def headers(self, headers):
         if not isinstance(headers, dict) or not all(isinstance(k,str) and isinstance(v,str) for k,v in headers.items()):
