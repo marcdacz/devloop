@@ -34,3 +34,5 @@ Use relative paths confined to the artifact directory. Supported scene types: br
 
 ## Privacy
 Use localhost, synthetic data, disposable services, sanitized logs and isolated browser profiles. Exclude authorization headers, cookies, tokens and secrets. Do not publish raw captures by default. Do not expose public URLs or upload recordings without explicit approval.
+
+Apply the root `.demoignore` policy before capturing or storing evidence. Record policy hash and redaction status in result.json without storing sensitive values. See demoignore.md. Missing project policy uses mandatory defaults; unsafe or unverified scenes are blocked.
