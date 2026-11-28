@@ -43,7 +43,7 @@ class BrowserCapture(Capture):
                     response = page.goto(url,wait_until="load",timeout=10000)
                     if response is None or not response.ok:
                         raise CaptureError("Fixture navigation failed")
-                    def frame(focus_selector=None):
+                    def frame(focus_selector=None, phase=None):
                         if blocked or not permitted(page.url) or len(context.pages)!=1 or len(page.frames)!=1:
                             raise CaptureError("Unsupported browser navigation or embedded frame")
                         # Validate as CSS, not Playwright's extended selector syntax.
@@ -64,7 +64,7 @@ class BrowserCapture(Capture):
                             if right<=x or bottom<=y:
                                 raise CaptureError("Focus target outside viewport")
                             focus = [x,y,right-x,bottom-y]
-                        frames.append((data,focus))
+                        frames.append((data,focus,phase))
                     frame()
                     for action in actions:
                         if not isinstance(action,dict) or action.get("type") not in {"click","fill","assert_text"}:
@@ -74,6 +74,9 @@ class BrowserCapture(Capture):
                             raise CaptureError("Invalid action selector")
                         page.evaluate("s => document.querySelectorAll(s).length",selector)
                         locator=page.locator("css="+selector)
+                        if action["type"] in {"click","fill"}:
+                            locator.scroll_into_view_if_needed()
+                            frame(selector, "before_"+action["type"])
                         if action["type"]=="click":
                             locator.click()
                         elif action["type"]=="fill":
@@ -81,7 +84,7 @@ class BrowserCapture(Capture):
                         else:
                             from playwright.sync_api import expect
                             expect(locator).to_contain_text(action["value"],timeout=5000)
-                        frame(action.get("focus_selector", selector))
+                        frame(action.get("focus_selector", selector), "assertion" if action["type"]=="assert_text" else "after_action")
                     context.close()
                 finally:
                     browser.close()
@@ -101,14 +104,15 @@ class BrowserCapture(Capture):
         target.mkdir(mode=0o700)
         try:
             evidence=[]
-            for i,(data,focus) in enumerate(frames):
+            for i,(data,focus,phase) in enumerate(frames):
                 name=f"frame-{i:03d}.png"
                 with (target/name).open("xb") as f:
                     f.write(data)
                 evidence.append({"asset":f"{scene}/{name}","sha256":hashlib.sha256(data).hexdigest()})
                 if focus is not None:
                     evidence[-1]["focus"]=focus
-            record=self.record("browser",passed=True,frames=evidence,actions_count=len(actions))
+                    evidence[-1]["phase"]=phase
+            record=self.record("browser",passed=True,frames=evidence,actions_count=len(actions),url=self.policy.url(url))
             return self.save(record,task,scene)
         except Exception:
             import shutil
