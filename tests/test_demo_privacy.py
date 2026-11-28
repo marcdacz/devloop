@@ -69,3 +69,10 @@ class PrivacyTests(unittest.TestCase):
         self.assertNotEqual(first.revision,second.revision)
         self.assertIn(".user-email",second.browser_selectors)
         self.assertIn('[data-sensitive]',second.browser_selectors)
+
+    def test_url(self):
+        p = self.policy()
+        self.assertNotIn("sentinel", p.url("http://localhost:8080/search?token=sentinel#sentinel"))
+        for url in ["https://example.com/search", "http://user:pass@localhost/a"]:
+            with self.assertRaises(ValueError):
+                p.url(url)
