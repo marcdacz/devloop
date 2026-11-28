@@ -58,9 +58,12 @@ def compose(root, manifest, policy_revision, gsap_path):
                 else:
                     hunks=[]
                     for patch in record["patches"]:
+                        current=None
                         for line in patch.splitlines():
-                            if line.startswith("@@ "): hunks.append([])
-                            if hunks: hunks[-1].append(line)
+                            if line.startswith("@@ "):
+                                current=[]
+                                hunks.append(current)
+                            if current is not None: current.append(line)
                     panel='<div class="camera code">'+''.join(f'<div class="{"added" if line.startswith("+") else "removed" if line.startswith("-") else ""}">{esc(line)}</div>' for line in hunks[geometry["index"]-1][:16])+'</div>'
                 transform={"scale":1.12,"x":-70,"y":-40}
             begin=clock
@@ -88,7 +91,9 @@ pre,.code{font:25px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere}.
     return folder,clock
 
 def render(folder, output, executable="hyperframes"):
-    subprocess.run([executable,"render","-c",str(folder/"index.html"),"-o",str(output)],cwd=folder,check=True,timeout=1800)
+    folder=Path(folder).resolve()
+    output=Path(output).resolve()
+    subprocess.run([executable,"render",str(folder),"--output",str(output),"--fps","30","--quality","standard"],cwd=folder,check=True,timeout=1800)
     info=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(output)],timeout=30))
     videos=[s for s in info["streams"] if s["codec_type"]=="video"]
     if len(videos)!=1 or videos[0]["width"]!=1920 or videos[0]["height"]!=1080 or videos[0]["codec_name"]!="h264" or videos[0]["avg_frame_rate"]!="30/1":
