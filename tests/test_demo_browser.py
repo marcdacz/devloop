@@ -52,12 +52,16 @@ class BrowserTests(unittest.TestCase):
             {"type":"fill","selector":"#query","value":"sample"},
         ],"42","browser")
         record=json.loads(path.read_text())
-        self.assertEqual(len(record["frames"]),4)
+        self.assertEqual(len(record["frames"]),6)
+        self.assertEqual(record["frames"][1]["phase"],"before_click")
+        self.assertEqual(record["frames"][3]["phase"],"assertion")
+        self.assertEqual(record["frames"][4]["phase"],"before_fill")
+        self.assertGreater(record["frames"][1]["focus"][2],0)
         self.assertEqual(record["redaction"],"applied_not_verified")
         for index,frame in enumerate(record["frames"]):
             with Image.open(path.parent/frame["asset"]) as im:
                 self.assertEqual(im.convert("RGB").getpixel((50,50)),(0,0,0))
-                if index>0:
+                if index>=2:
                     self.assertEqual(im.convert("RGB").getpixel((50,250)),(0,0,0))
 
     def test_invalid_selector_no_evidence(self):
