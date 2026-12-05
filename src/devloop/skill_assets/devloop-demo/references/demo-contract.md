@@ -1,9 +1,30 @@
-# Demo contract v0.1
+# Demo contract v0.2
 
 ## Layout and pacing
-Default 1920x1080, 30 fps, MP4 H.264, 60–180 seconds where practical; extend for meaningful coverage rather than rushing. Use a consistent dark presentation shell, readable typography and a centered capture panel. Keep chapter label above the panel and a persistent explanatory caption below it, outside the footage. Fit content without cropping important UI. Captions describe the action and observed outcome, not speculative narration. No voiceover by default.
+Default 1920x1080, 30 fps, MP4 H.264. Choose duration from the behavior being demonstrated; a small smoke test may take 30–45 seconds. Do not pad a short scenario to reach a duration target. Use a consistent dark presentation shell, readable typography and a centered application window. Keep chapter label above the window and a persistent explanatory caption below it, outside the footage. Fit content without cropping important UI. Captions describe the current action and observed outcome, not speculative narration. Silent, without voiceover, by default.
 
-Required order: title (3–5s), agenda (5–8s), feature scenes (browser/API/terminal/diff as relevant), summary (5–10s). Include issue/title and revision. Show each relevant acceptance criterion; omit irrelevant capture modes. Summarize verified and unresolved criteria separately.
+Required order: brief title, agenda, feature scenes (browser/API/terminal/diff as relevant), concise summary. For a small smoke test, allow about 2–3 seconds for the title and agenda each, and 3–4 seconds for the summary. Include issue/title and revision. Show each relevant acceptance criterion and explicitly requested capture mode; omit irrelevant modes. Summarize verified and unresolved criteria separately. A connectivity command is terminal evidence; it does not substitute for requested backend/API evidence. If no application backend exists, use a clearly labelled synthetic local fixture when appropriate and report that scope.
+
+## Application windows
+- Browser: recognizable tab strip, navigation controls and URL bar around the real viewport recording. Prefer native chrome when safely captured; otherwise label the surrounding shell as presentation framing. Do not present an authored URL bar as proof of navigation; assert the real page URL and outcome separately.
+- API: Postman-style window with method, actual sanitized URL, request headers/body, Send action, response status, measured duration and response body. Label a reconstructed evidence panel; it must be populated from a real request record, not imply that Postman itself was used. Keep request and response visible together when comparing them.
+- Terminal: bounded terminal window with title bar, prompt, command and output area. Use a PTY recording when interactive behavior matters; otherwise label the panel as replayed actual command/output. Keep command and key output readable at the delivered size.
+
+## Scene choreography and highlights
+Each scene needs a visible action, execution boundary and observed result. Describe the actual behavior rather than simply displaying an application's final screen.
+- Browser: establish the URL or relevant control, highlight it, perform the real navigation/click/fill, then move the highlight to the resulting UI. Use real interaction timing and observed locator bounds from the capture; align overlays with viewport scaling and letterboxing. Keep result highlights clear of the evidence they explain.
+- API: show and highlight the payload first, activate Send, show a pending state, then reveal the captured response. Highlight status and the response fields that prove the behavior, with a brief caption connecting input to output. Do not show the response before Send. Preserve measured request duration; if a fast response is held for explanation or a wait is shortened, label that editorial timing separately.
+- Terminal: begin with an empty output area. Show the actual, sanitized command at the prompt and highlight it for roughly 1–1.5 seconds before execution. Then reveal real output in captured order and timing. Highlight a representative result and the final summary/exit status. Never show the command and completed response together at the beginning. If a recording has no per-line timing, label an ordered reveal as editorial playback rather than claiming it is live.
+- Use a high-contrast outline plus a short text label, pointer or caption; color alone is insufficient. Focus on one target at a time. Highlights emphasize existing evidence and must never mask secrets or fabricate state. Privacy masking remains a separate pre-capture requirement.
+
+## Pacing and review
+- Budget by action and evidence, not output word count. With a long log, highlight the lines that establish the result and retain the full sanitized record separately instead of holding the entire log for reading.
+- After the final result highlight, advance within about 1–2 seconds. Avoid unexplained static holds over 3 seconds; use longer holds only when the demonstrated behavior requires them, with a visible reason. Do not freeze footage to fill a scene.
+- Keep execution timing separate from editorial lead-in and explanation holds. Record any speed change, omitted wait or final-frame hold in the result manifest.
+- Inspect rendered frames at input-only, execution, first response and final highlight times for every scene. Verify window boundaries, visible captions, highlight position, readable payload/output, chronological response reveal and an uncluttered scene transition. Check playback around scene tails; reject a demo that spends most of its time on completed terminal output.
+- Inspect transitions frame by frame as well as scene midpoints. Incoming content must start in its entrance state before its parent becomes visible; delayed GSAP `from()` tweens with `immediateRender: false` can expose the final state first, then hide it and cause a flash. Verify forward playback and seeking, with no unintended visible → hidden → visible cycle.
+- Scope every branch of comma-separated animation selectors to its scene (`#scene .title, #scene .body`). Prefixing only the first branch also animates other scenes and can corrupt their entrance states. Transition checks must establish both a smooth entrance and full final visibility; a permanently hidden element is not a passing result.
+- Keep footage, its application frame, captions and highlights coordinated at scene boundaries. A root-level timed video needs its own transition envelope to match the surrounding window, and must remain available through that envelope. End the scene transition within the real clip duration; avoid a blank viewport between media end and scene exit. Check rendered frames immediately before and after media start/end, not only the HTML preview.
 
 ## Manifest
 Store artifacts under .devloop/<task-id>/demo/ (ignored by Git in consuming projects).
@@ -22,7 +43,7 @@ Manifest example:
   ]
 }
 ```
-Use relative paths confined to the artifact directory. Supported scene types: browser, api, terminal, diff. Result records each scene's observed outcome, capture status, assertions, evidence path, covered criteria, redaction check, and renderer status. A required demo is blocked if relevant criteria lack evidence, captures fail, redaction is unresolved or MP4 validation fails.
+Use relative paths confined to the artifact directory. Supported scene types: browser, api, terminal, diff. Each scene should include its input, execution and result beats, highlight targets and intended duration. Result records each scene's observed outcome, capture status, assertions, evidence path, covered criteria, redaction check, timing edits and renderer status. Distinguish native application capture from presentation shells and replayed evidence panels. A required demo is blocked if relevant criteria or explicitly requested modes lack evidence, captures fail, redaction is unresolved or MP4 validation fails.
 
 ## Tooling
 - Playwright: https://playwright.dev/docs/videos
