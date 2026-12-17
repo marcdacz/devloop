@@ -19,6 +19,10 @@ class CodexAdapter:
         args = [self.command, "-a", "never", "exec", "--sandbox",
                 "workspace-write" if request.write else "read-only",
                 "--model", request.model]
+        if request.provider == "openai":
+            args.extend(["-c", 'model_provider="openai"'])
+        if request.reasoning_effort is not None:
+            args.extend(["-c", f'model_reasoning_effort="{request.reasoning_effort}"'])
         if request.provider != "openai":
             args.extend(["--oss", "--local-provider", request.provider])
         args.append("-")

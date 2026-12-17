@@ -58,3 +58,23 @@ class CLISmokeTests(unittest.TestCase):
     def test_unknown_agent(self):
         result = self.cli("exec", "--agent", "unknown", "--prompt", "hello")
         self.assertEqual(result.returncode, 2)
+
+    def test_dry_run_pins_effort_without_starting_harness(self):
+        with self.config.open("a") as f:
+            f.write('reasoning_effort="low"\n')
+        self.fake.unlink()
+        result = self.cli("exec", "--prompt", "hello", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        import json
+        data = json.loads(result.stdout)
+        self.assertEqual(data["model"], "fake-model")
+        self.assertEqual(data["reasoning_effort"], "low")
+        self.assertIn('model_reasoning_effort="low"', data["argv"])
+        self.assertFalse(data["write"])
+
+    def test_invalid_effort_rejected_on_dry_run(self):
+        with self.config.open("a") as f:
+            f.write('reasoning_effort="typo"\n')
+        result = self.cli("exec", "--prompt", "hello", "--dry-run")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Invalid reasoning_effort", result.stderr)

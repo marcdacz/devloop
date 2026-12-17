@@ -1,0 +1,4 @@
+interface:
+  display_name: "DevLoop Ticket"
+  short_description: "Coordinate ticket delivery using local project rules"
+  default_prompt: "Use $devloop-ticket to work on the requested ticket with this project's local overrides."

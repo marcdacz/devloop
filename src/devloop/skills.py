@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib
 
 NAMES = ("devloop-plan", "devloop-implement", "devloop-validate",
-         "devloop-review", "devloop-demo")
+         "devloop-review", "devloop-demo", "devloop-retro", "devloop-ticket")
 ROLES = {"planner": "devloop-plan", "implementer": "devloop-implement",
          "fallback": "devloop-implement", "reviewer": "devloop-review",
          "validator": "devloop-validate", "demo": "devloop-demo"}
@@ -18,7 +18,7 @@ def assets(name):
             path = prefix + child.name
             if child.is_dir():
                 yield from walk(child, path + "/")
-            elif child.name.endswith(".md"):
+            elif child.name.endswith((".md", ".yaml")):
                 yield path, child.read_bytes()
     result = dict(walk(root))
     if "SKILL.md" not in result:

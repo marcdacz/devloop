@@ -42,3 +42,17 @@ class HarnessTests(unittest.TestCase):
     def test_timeout(self, run):
         run.side_effect = subprocess.TimeoutExpired([], 2)
         self.assertEqual(CodexAdapter().execute(self.request()).status, "timeout")
+
+    def test_reasoning_effort_is_forwarded(self):
+        request = AgentRequest("openai", "gpt-6.2-sol", "plan", Path.cwd(), reasoning_effort="low")
+        args = CodexAdapter().argv(request)
+        self.assertEqual(args[args.index("--model")+1], "gpt-6.2-sol")
+        self.assertIn('model_reasoning_effort="low"', args)
+        self.assertEqual(args[-1], "-")
+
+    @patch("devloop.harnesses.codex.subprocess.run")
+    def test_invalid_reasoning_never_executes(self, run):
+        with self.assertRaises(ValueError):
+            request = AgentRequest("openai", "test", "test", Path.cwd(), reasoning_effort="typo")
+            CodexAdapter().execute(request)
+        run.assert_not_called()

@@ -101,7 +101,7 @@ class Workflow:
         h = self.config["harnesses"][a["harness"]]
         return self.adapter_factory(h["type"], h.get("command")).execute(
             AgentRequest(a["provider"], a["model"], prompt, self.workspace,
-                         a.get("timeout_seconds", 900), write))
+                         a.get("timeout_seconds", 900), write, a.get("reasoning_effort")))
 
     def plan(self, task, request):
         if not request.strip():
@@ -170,11 +170,11 @@ class Workflow:
             for role in roles:
                 result = self.agent(role, "Implement approved plan. Inspect existing changes and run tests. Do not commit or publish.\n"+row["plan"], True)
                 passed = result.status == "completed" and self.validator()
-                evidence.append({"role":role, "skill_version":version(ROLES[role]), "status":result.status, "validation":passed, "duration_seconds":result.duration_seconds})
+                evidence.append({"role":role, "skill_version":version(ROLES[role]), "status":result.status, "validation":passed, "duration_seconds":result.duration_seconds, "model":self.config["agents"][role]["model"], "reasoning_effort":self.config["agents"][role].get("reasoning_effort")})
                 if passed:
                     before = self.snapshot()
                     review = self.agent("reviewer", "Review actual changes against approved plan. Do not edit. Return findings and acceptance evidence for human review.\n"+row["plan"])
-                    evidence.append({"role":"reviewer","skill_version":version(ROLES["reviewer"]),"status":review.status,"duration_seconds":review.duration_seconds})
+                    evidence.append({"role":"reviewer","skill_version":version(ROLES["reviewer"]),"status":review.status,"duration_seconds":review.duration_seconds, "model":self.config["agents"]["reviewer"]["model"], "reasoning_effort":self.config["agents"]["reviewer"].get("reasoning_effort")})
                     # Never infer approval from a model exit code.
                     state = "awaiting_review" if review.status == "completed" and review.output.strip() else "blocked"
                     if state == "awaiting_review":

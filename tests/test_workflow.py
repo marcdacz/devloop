@@ -87,3 +87,15 @@ class WorkflowTests(unittest.TestCase):
         other=self.workflow([],[])
         self.assertEqual([e["event"] for e in other.events()],
                          ["approval_required","review_required"])
+
+    def test_reasoning_survives_workflow_and_is_recorded(self):
+        import json
+        self.config["agents"]["implementer"]["reasoning_effort"] = "low"
+        self.config["agents"]["reviewer"]["reasoning_effort"] = "medium"
+        w = self.workflow(["completed", "completed"], [True])
+        self.approved(w)
+        self.assertEqual(w.run("1"), "awaiting_review")
+        self.assertEqual([r.reasoning_effort for r in self.fake.calls], ["low", "medium"])
+        evidence = json.loads(w.status("1")["evidence"])
+        self.assertEqual([(e["model"], e["reasoning_effort"]) for e in evidence],
+                         [("implementer", "low"), ("reviewer", "medium")])

@@ -8,7 +8,8 @@ class SkillTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "skills"
         for name in NAMES:
             expected = {str(p.relative_to(root/name)): p.read_bytes()
-                        for p in (root/name).rglob("*.md")}
+                        for p in (root/name).rglob("*")
+                        if p.is_file() and p.suffix in (".md", ".yaml")}
             self.assertEqual(assets(name), expected)
 
     def test_install_idempotent_and_references(self):
@@ -45,3 +46,20 @@ class SkillTests(unittest.TestCase):
     def test_unknown_skill(self):
         with self.assertRaises(ValueError):
             assets("../bad")
+
+    def test_retro_installs_with_ui_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            paths = install(root)
+            relative = ".agents/skills/devloop-retro/agents/openai.yaml"
+            self.assertIn(relative, paths)
+            self.assertEqual((root/relative).read_bytes(), assets("devloop-retro")["agents/openai.yaml"])
+            self.assertTrue((root/".agents/skills/devloop-retro/SKILL.md").is_file())
+            self.assertFalse((root/".agents/skills/chat-retrospective").exists())
+
+    def test_ticket_installs_for_runtime_discovery(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            install(root)
+            self.assertTrue((root/".agents/skills/devloop-ticket/SKILL.md").is_file())
+            self.assertTrue((root/".agents/skills/devloop-ticket/references/project-config.md").is_file())

@@ -20,6 +20,7 @@ def main(argv=None):
     run.add_argument("--agent", default="implementer")
     run.add_argument("--prompt", required=True)
     run.add_argument("--write", action="store_true")
+    run.add_argument("--dry-run", action="store_true", help="Show the resolved request and argv without calling a model")
     plan = sub.add_parser("plan")
     plan.add_argument("task")
     plan.add_argument("--request", required=True)
@@ -82,12 +83,24 @@ def main(argv=None):
                     raise ValueError("Unsupported provider")
                 if not agent["model"] or agent.get("timeout_seconds", 900) <= 0:
                     raise ValueError("Invalid model or timeout")
+                AgentRequest(agent["provider"], agent["model"], "", Path.cwd(),
+                             reasoning_effort=agent.get("reasoning_effort"))
             return 0 if healthy else 1
         agent = agents[args.agent]
         h = harnesses[agent["harness"]]
         request = AgentRequest(agent["provider"], agent["model"], args.prompt,
-                               Path.cwd(), agent.get("timeout_seconds", 900), args.write)
-        result = get_adapter(h["type"], h.get("command")).execute(request)
+                               Path.cwd(), agent.get("timeout_seconds", 900), args.write,
+                               agent.get("reasoning_effort"))
+        adapter = get_adapter(h["type"], h.get("command"))
+        if args.dry_run:
+            if not hasattr(adapter, "argv"):
+                raise ValueError("This harness does not support dry-run argv inspection")
+            print(json.dumps({"agent": args.agent, "provider": request.provider,
+                              "model": request.model, "reasoning_effort": request.reasoning_effort,
+                              "write": request.write, "argv": adapter.argv(request)}, indent=2))
+            return 0
+        print(f"agent={args.agent}; requested_model={request.model}; reasoning_effort={request.reasoning_effort or 'harness default'}")
+        result = adapter.execute(request)
         print(f"{result.status} ({result.duration_seconds:.2f}s; exit={result.exit_code})")
         if result.output:
             print(result.output)

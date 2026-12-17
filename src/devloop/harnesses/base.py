@@ -10,6 +10,14 @@ class AgentRequest:
     workspace: Path
     timeout_seconds: int = 900
     write: bool = False
+    reasoning_effort: str | None = None
+
+    def __post_init__(self):
+        if self.reasoning_effort is not None and (
+            not isinstance(self.reasoning_effort, str) or
+            self.reasoning_effort not in {"low", "medium", "high", "xhigh", "max", "ultra"}
+        ):
+            raise ValueError("Invalid reasoning_effort; use low, medium, high, xhigh, max or ultra")
 
 @dataclass(frozen=True)
 class AgentResult:
