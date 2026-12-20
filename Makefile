@@ -1,8 +1,8 @@
 PYTHON ?= python3
-.PHONY: validate sync-skills
-validate:
+.PHONY: validate check-skills
+validate: check-skills
 	PYTHONPATH=src $(PYTHON) -m unittest discover -s tests -v
-	$(PYTHON) -m compileall -q src tests
+	$(PYTHON) -m compileall -q src tests scripts
 
-sync-skills:
-	$(PYTHON) scripts/sync_skills.py
+check-skills:
+	$(PYTHON) scripts/install_skills.py --check

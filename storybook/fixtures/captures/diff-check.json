@@ -1,0 +1,11 @@
+{
+  "type": "diff",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "base": "HEAD",
+  "patches": [
+    "diff --git a/check.py b/check.py\nindex 4c1bbf0..9abfc2d 100644\n--- a/check.py\n+++ b/check.py\n@@ -1,4 +1,4 @@\n def summarize(items):\n-    status = \"pending\"\n-    count = 3\n+    status = \"ready\"\n+    count = 4\n     return {\"status\": status, \"count\": count}\n"
+  ],
+  "excluded_count": 0,
+  "untracked_count": 0
+}

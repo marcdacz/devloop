@@ -1,0 +1,55 @@
+{
+  "type": "api",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "method": "POST",
+  "url": "http://127.0.0.1:58890/api/search",
+  "request_headers": {
+    "Content-Type": "application/json"
+  },
+  "request_body": {
+    "option_01": "value 1",
+    "option_02": "value 2",
+    "option_03": "value 3",
+    "option_04": "value 4",
+    "option_05": "value 5",
+    "option_06": "value 6",
+    "option_07": "value 7",
+    "option_08": "value 8",
+    "option_09": "value 9",
+    "option_10": "value 10",
+    "option_11": "value 11",
+    "option_12": "value 12",
+    "query": "Find indexed items",
+    "limit": 20
+  },
+  "status": 200,
+  "passed": true,
+  "response_headers": [
+    {
+      "Server": "[REDACTED]"
+    },
+    {
+      "Date": "[REDACTED]"
+    },
+    {
+      "Content-Type": "application/json"
+    }
+  ],
+  "response_body": {
+    "check_01": "completed 1",
+    "check_02": "completed 2",
+    "check_03": "completed 3",
+    "check_04": "completed 4",
+    "check_05": "completed 5",
+    "check_06": "completed 6",
+    "check_07": "completed 7",
+    "check_08": "completed 8",
+    "check_09": "completed 9",
+    "check_10": "completed 10",
+    "check_11": "completed 11",
+    "check_12": "completed 12",
+    "recommendation": "Review the indexed result",
+    "summary": "Processed 14 fields"
+  }
+}

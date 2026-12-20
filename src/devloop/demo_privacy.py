@@ -12,6 +12,12 @@ import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 MASK = "[REDACTED]"
+COMMAND_FLAG = re.compile(r"(?<![A-Za-z0-9_-])--?([A-Za-z0-9][A-Za-z0-9_-]*)")
+SECRET_FLAG_PARTS = frozenset({
+    "token", "tokens", "secret", "secrets", "password", "passwords", "passwd",
+    "apikey", "authorization", "auth", "cookie", "cookies", "credential",
+    "credentials", "bearer", "session", "privatekey",
+})
 DEFAULT = """
 .env
 .env.*
@@ -213,3 +219,17 @@ class DemoPolicy:
         return "\n".join(MASK if any(fnmatchcase(line,rule) for rule in self.rules["terminal"])
             or re.search(r"(?i)\b(?:password|passwd|token|secret|api[_-]?key|authorization|cookie)\s*[:=]",line)
             else line for line in text.split("\n"))
+
+    def command(self, command):
+        """Fail closed on command display text that may disclose arguments."""
+        if not isinstance(command, str):
+            raise ValueError("Unsupported command text")
+        if self.terminal(command) != command:
+            raise ValueError("Unsafe command display text")
+        for match in COMMAND_FLAG.finditer(command):
+            parts = [part for part in re.split(r"[-_]", match.group(1).lower()) if part]
+            if any(part in SECRET_FLAG_PARTS for part in parts):
+                raise ValueError("Unsafe command arguments")
+            if ("api" in parts and "key" in parts) or ("private" in parts and "key" in parts):
+                raise ValueError("Unsafe command arguments")
+        return command

@@ -13,15 +13,29 @@ class CaptureError(ValueError):
     pass
 
 class Capture:
-    def __init__(self, root, *, synthetic=False):
+    def __init__(self, root, *, synthetic=False, track_revision=False):
         if synthetic is not True:
             raise CaptureError("Synthetic fixture confirmation required")
         self.policy = DemoPolicy.load(root)
         self.root = self.policy.root
+        self.source_revision = None
+        if track_revision:
+            self.source_revision = self._snapshot()
+
+    def _snapshot(self):
+        from .git_snapshot import snapshot
+        try:
+            return snapshot(self.root)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            raise CaptureError("Cannot fingerprint source workspace") from None
 
     def record(self, kind, **data):
+        if self.source_revision is not None and self._snapshot() != self.source_revision:
+            raise CaptureError("Source changed during capture")
+        provenance = ({"source_revision": self.source_revision}
+                      if self.source_revision is not None else {})
         return {"type": kind, "policy_revision": self.policy.revision,
-                "redaction": "applied_not_verified", **data}
+                "redaction": "applied_not_verified", **provenance, **data}
 
     def decode(self, data):
         if len(data) > LIMIT:

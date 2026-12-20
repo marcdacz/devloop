@@ -1,0 +1,12 @@
+# Test sensitivity and evidence review checklist
+
+A passing suite is not a verdict. For each criterion, ask what would change if the protection under test were removed:
+
+- A fixture that already violates an earlier constraint proves nothing about the later one — an insert that fails on missing foreign keys never exercises the extension allowlist, and a uniqueness case that also collides on a different unique key passes with the index it claims to test deleted. Require valid prerequisites and one isolated constraint per case.
+- Inject failures and fakes through the real entry point. A rollback test that opens its own transaction bypasses the production boundary; a picker-helper test stays green if the command skips the helper. Exercise the actual command path with an injected picker and assert side effects and follow-up behavior, not just helper return values.
+- What the writer admits, the reader must be able to serve. When one layer decides what enters the store and another decides what can be read back, check the two rules against each other: a scan that indexes hard links while the read path requires link count 1, or a format the decoder refuses, produces entries that can never open. Treat the mismatch as a design question for the owner — index-and-fail versus skip-and-count — not as a footnote under a passing criterion.
+- Contracts break at edges the tests never reach: an opaque cursor or token accepted at one length and rejected at another turns a green suite into a failed criterion. Exercise the boundary values the encoder can actually produce.
+- A fix is confirmed at the interleaving that produced the defect, not on the coarse path. "Revalidates on page refill" does not cover entries already buffered; "checks the stop flag" does not cover the window before the lock. Say which window the fix actually closes and which remains open.
+- Directory walks that persist rows, background jobs and cancellation have their own recurring defects; use [concurrent-scan-review.md](concurrent-scan-review.md) as the checklist.
+- Verdicts are per criterion against the observed revision, stated as pass/open/fail with the file that establishes it. Never convert "tests pass" into "criteria pass".
+- When the recording is waived in favour of owner testing, review that substitute surface too: it must be documented, must assert its own exit codes rather than print them, and must cover the hard paths (continuation, refusal, recovery) instead of only the happy one.

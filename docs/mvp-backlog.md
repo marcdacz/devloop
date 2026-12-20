@@ -1,4 +1,6 @@
 # MVP backlog
+Historical scope, superseded by [ADR-0002](decisions/0002-skills-only-architecture.md); retained for history.
+
 Each ticket requires tests, documentation and acceptance evidence. No merge or PR publication until applicable gates pass.
 
 | ID | Scope | Acceptance |

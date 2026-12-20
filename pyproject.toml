@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "devloop"
 version = "0.1.0"
-description = "Harness-agnostic local-first development orchestration"
+description = "Canonical skills and deterministic utilities for harness-based development"
 requires-python = ">=3.11"
 dependencies = []
 
@@ -17,6 +17,3 @@ devloop = "devloop.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-devloop = ["skill_assets/*/*.md", "skill_assets/*/references/*.md", "skill_assets/*/agents/*.yaml"]

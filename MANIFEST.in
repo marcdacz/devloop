@@ -1,0 +1,10 @@
+# Canonical skill assets and the stdlib-only source installer are build inputs.
+include Makefile
+include scripts/install_skills.py
+include scripts/ticket.py
+recursive-include skills *
+
+# Never ship generated local artifacts, caches or removed duplicate assets.
+prune build
+prune dist
+global-exclude __pycache__ *.py[cod] .DS_Store

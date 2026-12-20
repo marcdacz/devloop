@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "task_id": "dl2-06",
+  "title": "Synthetic demo theme smoke check",
+  "revision": "synthetic-fixture-dl2-06",
+  "synthetic": true,
+  "closing": "Thanks for your attention and see you in the next one.",
+  "scenes": [
+    {
+      "id": "terminal-check",
+      "type": "terminal",
+      "title": "Recorded command check",
+      "criteria": [
+        "AC-01"
+      ],
+      "caption": "Recorded terminal output for the synthetic fixture check",
+      "asset": "captures/terminal-check.json",
+      "duration": 5,
+      "command": "python3 check.py"
+    },
+    {
+      "id": "terminal-long",
+      "type": "terminal",
+      "title": "Review long command output",
+      "criteria": [],
+      "caption": "Inspect the selected output line with surrounding context",
+      "asset": "captures/terminal-long.json",
+      "duration": 8,
+      "terminal_focus": {
+        "start": 17,
+        "end": 17
+      }
+    },
+    {
+      "id": "api-check",
+      "type": "api",
+      "title": "Recorded API check",
+      "criteria": [
+        "AC-01",
+        "AC-02"
+      ],
+      "caption": "Captured local API request and sanitized response",
+      "asset": "captures/api-check.json",
+      "duration": 8
+    },
+    {
+      "id": "api-status",
+      "type": "api",
+      "title": "Check status",
+      "criteria": [],
+      "caption": "Local fixture status response",
+      "asset": "captures/api-status.json",
+      "duration": 5
+    },
+    {
+      "id": "api-items",
+      "type": "api",
+      "title": "Check items",
+      "criteria": [],
+      "caption": "Local fixture items response",
+      "asset": "captures/api-items.json",
+      "duration": 5
+    },
+    {
+      "id": "api-long",
+      "type": "api",
+      "title": "Review search request",
+      "criteria": [],
+      "caption": "Review the selected request and response fields",
+      "asset": "captures/api-long.json",
+      "duration": 8,
+      "api_focus": {
+        "request": "query",
+        "response": "recommendation"
+      }
+    },
+    {
+      "id": "browser-check",
+      "type": "browser",
+      "title": "Captured browser check",
+      "criteria": [
+        "AC-02"
+      ],
+      "caption": "Masked captured stills of the synthetic browser fixture",
+      "asset": "captures/browser-check.json",
+      "duration": 4,
+      "url": "http://127.0.0.1:59834/browser-page.html"
+    },
+    {
+      "id": "diff-check",
+      "type": "diff",
+      "title": "Synthetic diff check",
+      "criteria": [
+        "AC-01"
+      ],
+      "caption": "Synthetic Git diff shown as bounded evidence",
+      "asset": "captures/diff-check.json",
+      "duration": 4
+    }
+  ],
+  "repo_name": "DevLoop"
+}

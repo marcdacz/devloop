@@ -20,16 +20,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Verify canonical source installer
+        run: |
+          TARGET="$(cd "$RUNNER_TEMP" && pwd -P)/devloop-source-skills"
+          python -I scripts/install_skills.py --check
+          python -I scripts/install_skills.py --target "$TARGET"
+          test -f "$TARGET/devloop-plan/templates/contract-proposal.md"
+          test -f "$TARGET/devloop-plan/scripts/probe-webkit-image-decode.swift"
+          test -f "$TARGET/devloop-validate/scripts/wkwebview_format_probe.swift"
+          diff -r "$TARGET" skills
+      - run: test ! -e src/devloop/skill_assets
       - run: python -m pip install -e .
       - run: make validate
       - run: devloop --help
-      - run: python -m pip wheel --no-deps . -w dist
-      - name: Verify installed wheel skills
+      - name: Build sdist and wheel from sdist
         run: |
-          python -m venv /tmp/devloop-wheel-test
-          /tmp/devloop-wheel-test/bin/pip install --no-deps dist/*.whl
-          cd /tmp
-          /tmp/devloop-wheel-test/bin/devloop skills list
+          python -m pip install build
+          python -m build --sdist --outdir dist
+          python -m pip wheel --no-deps dist/devloop-0.1.0.tar.gz -w dist/wheel
+      - name: Verify installed wheel skills from sdist
+        run: |
+          ROOT="$(cd "$RUNNER_TEMP" && pwd -P)/devloop-wheel-test"
+          python -m venv "$ROOT/venv"
+          "$ROOT/venv/bin/python" -m pip install --no-deps "$GITHUB_WORKSPACE"/dist/wheel/*.whl
+          mkdir -p "$ROOT/outside"
+          cd "$ROOT/outside"
+          "$ROOT/venv/bin/devloop" skills list
+          "$ROOT/venv/bin/devloop" skills install --target "$ROOT/skills"
+          test -f "$ROOT/skills/devloop-plan/templates/contract-proposal.md"
+          test -f "$ROOT/skills/devloop-plan/scripts/probe-webkit-image-decode.swift"
+          test -f "$ROOT/skills/devloop-validate/scripts/wkwebview_format_probe.swift"
+          test -f "$ROOT/skills/devloop-demo/references/demoignore.md"
+          diff -r "$ROOT/skills" "$GITHUB_WORKSPACE/skills"
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -41,3 +63,22 @@ jobs:
       - run: python -m pip install -e '.[browser]'
       - run: python -m playwright install --with-deps chromium
       - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_demo_browser.py' -v
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: storybook/package-lock.json
+      - name: Build and validate Storybook
+        working-directory: storybook
+        run: |
+          npm ci
+          npm run build
+          python check_build.py

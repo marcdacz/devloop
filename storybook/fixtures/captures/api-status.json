@@ -1,0 +1,26 @@
+{
+  "type": "api",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "method": "GET",
+  "url": "http://127.0.0.1:57940/api/status",
+  "request_headers": {},
+  "request_body": null,
+  "status": 200,
+  "passed": true,
+  "response_headers": [
+    {
+      "Server": "[REDACTED]"
+    },
+    {
+      "Date": "[REDACTED]"
+    },
+    {
+      "Content-Type": "application/json"
+    }
+  ],
+  "response_body": {
+    "status": "ready",
+    "checks": 3
+  }
+}
