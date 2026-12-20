@@ -1,0 +1,8 @@
+{
+  "type": "terminal",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "exit_code": 0,
+  "passed": true,
+  "output": "synthetic fixture check: ok\nrows checked: 3\nhtml snippet: <b>escaped</b> & ampersand\n[REDACTED]\n"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "devloop-demo-storybook",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "generate": "python3 generate.py",
+    "storybook": "npm run generate && storybook dev -p 6006 --no-open",
+    "build": "npm run generate && storybook build",
+    "check": "python3 check_build.py"
+  },
+  "devDependencies": {
+    "@storybook/html-vite": "8.6.14",
+    "storybook": "8.6.14",
+    "vite": "5.4.21",
+    "gsap": "3.14.2"
+  }
+}

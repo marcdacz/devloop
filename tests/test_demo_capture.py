@@ -49,6 +49,20 @@ class CaptureTests(unittest.TestCase):
         self.assertNotIn("SENTINEL",path.read_text())
         self.assertEqual(json.loads(path.read_text()),result)
 
+    def test_tracked_capture_rejects_changed_source(self):
+        self.git("init", "-q")
+        self.git("config", "user.name", "Fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        (self.root / "app.py").write_text("print('ok')\n")
+        self.git("add", "app.py")
+        self.git("commit", "-qm", "fixture")
+        tracked = Capture(self.root, synthetic=True, track_revision=True)
+        record = tracked.command([sys.executable, "app.py"])
+        self.assertEqual(len(record["source_revision"]), 64)
+        (self.root / "app.py").write_text("print('changed')\n")
+        with self.assertRaises(CaptureError):
+            tracked.command([sys.executable, "app.py"])
+
     def test_terminal_failure(self):
         result = self.capture.command([sys.executable,"-c","raise SystemExit(3)"])
         self.assertFalse(result["passed"])

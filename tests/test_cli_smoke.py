@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -5,76 +6,83 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from devloop.skills import NAMES
+
 ROOT = Path(__file__).resolve().parents[1]
 
-class CLISmokeTests(unittest.TestCase):
+
+class CLIRetainedTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.workspace = Path(self.temp.name)
-        self.fake = self.workspace / "codex"
-        self.fake.write_text("#!/usr/bin/env python3\nimport sys\nargs=sys.argv[1:]\nprompt=sys.stdin.read()\nassert args[-1]=='-'\nassert '--oss' in args\nassert 'ollama' in args\nassert '--sandbox' in args\nif prompt=='fail': sys.exit(7)\nif prompt=='timeout':\n import time; time.sleep(5)\nprint('sandbox='+args[args.index('--sandbox')+1])\nprint('prompt='+prompt)\n")
-        self.fake.chmod(0o700)
-        self.config = self.workspace / "devloop.toml"
-        self.config.write_text('[harnesses.codex]\ntype="codex"\ncommand="codex"\n[agents.implementer]\nharness="codex"\nprovider="ollama"\nmodel="fake-model"\ntimeout_seconds=1\n')
-        self.env = dict(os.environ, PATH=str(self.workspace)+os.pathsep+os.environ["PATH"], PYTHONPATH=str(ROOT/"src"))
+        self.env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
 
     def cli(self, *args):
         return subprocess.run([sys.executable, "-m", "devloop.cli", *args],
                               cwd=self.workspace, env=self.env, text=True,
                               capture_output=True, timeout=15)
 
-    def test_doctor(self):
-        result = self.cli("doctor")
+    def test_help_lists_retained_skills_cli(self):
+        result = self.cli("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("available", result.stdout)
+        self.assertIn("skills", result.stdout)
 
-    def test_default_read_only(self):
-        result = self.cli("exec", "--prompt", "hello")
+    def test_skills_list(self):
+        result = self.cli("skills", "list")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("sandbox=read-only", result.stdout)
-        self.assertIn("prompt=hello", result.stdout)
-
-    def test_explicit_write(self):
-        result = self.cli("exec", "--prompt", "hello", "--write")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("sandbox=workspace-write", result.stdout)
-
-    def test_failure(self):
-        result = self.cli("exec", "--prompt", "fail")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("exit=7", result.stdout)
-
-    def test_timeout(self):
-        result = self.cli("exec", "--prompt", "timeout")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("timeout", result.stdout)
-
-    def test_missing_config(self):
-        self.config.unlink()
-        result = self.cli("doctor")
-        self.assertEqual(result.returncode, 2)
-
-    def test_unknown_agent(self):
-        result = self.cli("exec", "--agent", "unknown", "--prompt", "hello")
-        self.assertEqual(result.returncode, 2)
-
-    def test_dry_run_pins_effort_without_starting_harness(self):
-        with self.config.open("a") as f:
-            f.write('reasoning_effort="low"\n')
-        self.fake.unlink()
-        result = self.cli("exec", "--prompt", "hello", "--dry-run")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        import json
         data = json.loads(result.stdout)
-        self.assertEqual(data["model"], "fake-model")
-        self.assertEqual(data["reasoning_effort"], "low")
-        self.assertIn('model_reasoning_effort="low"', data["argv"])
-        self.assertFalse(data["write"])
+        self.assertEqual(set(data), set(NAMES))
+        for digest in data.values():
+            self.assertEqual(len(digest), 64)
 
-    def test_invalid_effort_rejected_on_dry_run(self):
-        with self.config.open("a") as f:
-            f.write('reasoning_effort="typo"\n')
-        result = self.cli("exec", "--prompt", "hello", "--dry-run")
+    def test_skills_install_codex(self):
+        result = self.cli("skills", "install")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.workspace / ".agents/skills/devloop-plan/SKILL.md").is_file())
+        self.assertTrue((self.workspace / ".agents/skills/devloop-demo/references/demoignore.md").is_file())
+        self.assertIn(".agents/skills/devloop-plan/SKILL.md", result.stdout)
+
+    def test_skills_install_claude(self):
+        result = self.cli("skills", "install", "--harness", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.workspace / ".claude/skills/devloop-ticket/SKILL.md").is_file())
+
+    def test_skills_install_conflict_preserved(self):
+        target = self.workspace / ".agents/skills/devloop-plan/SKILL.md"
+        target.parent.mkdir(parents=True)
+        target.write_text("custom")
+        result = self.cli("skills", "install")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("Invalid reasoning_effort", result.stderr)
+        self.assertIn("Existing skill differs", result.stderr)
+        self.assertEqual(target.read_text(), "custom")
+
+    def test_obsolete_orchestration_commands_refused_without_state_changes(self):
+        state_dir = self.workspace / ".devloop"
+        state_dir.mkdir()
+        sentinel = state_dir / "state.sqlite"
+        sentinel.write_bytes(b"legacy-state-preserved")
+        (self.workspace / "devloop.toml").write_text("not valid toml [")
+        commands = [
+            ("doctor",),
+            ("exec", "--prompt", "hello"),
+            ("exec", "--prompt", "hello", "--write"),
+            ("plan", "1", "--request", "x"),
+            ("approve", "1", "--revision", "x"),
+            ("review-approve", "1", "--revision", "x"),
+            ("events",),
+            ("run", "1"),
+            ("status", "1"),
+            ("--config", "devloop.toml", "skills", "list"),
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                result = self.cli(*command)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("invalid choice", result.stderr)
+                self.assertEqual(sentinel.read_bytes(), b"legacy-state-preserved")
+                self.assertEqual(sorted(p.name for p in state_dir.iterdir()), ["state.sqlite"])
+
+    def test_missing_command_refused(self):
+        result = self.cli()
+        self.assertEqual(result.returncode, 2)

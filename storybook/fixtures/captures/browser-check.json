@@ -1,0 +1,45 @@
+{
+  "type": "browser",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "passed": true,
+  "frames": [
+    {
+      "asset": "browser-check/frame-000.png",
+      "sha256": "41209ab9975b1c189555ea5c21ec85360b89c6f5b8388ab9b6094420541819e4"
+    },
+    {
+      "asset": "browser-check/frame-001.png",
+      "sha256": "41209ab9975b1c189555ea5c21ec85360b89c6f5b8388ab9b6094420541819e4"
+    },
+    {
+      "asset": "browser-check/frame-002.png",
+      "sha256": "22459021c0d3e124cc0feda597600ce63b516e975c20b01d4f02eb95f66338ee"
+    }
+  ],
+  "actions_count": 2,
+  "focus": {
+    "viewport": {
+      "width": 1688,
+      "height": 628
+    },
+    "input": {
+      "x": 32,
+      "y": 176,
+      "width": 258,
+      "height": 54
+    },
+    "action": {
+      "x": 302,
+      "y": 176,
+      "width": 127.90625,
+      "height": 54
+    },
+    "result": {
+      "x": 32,
+      "y": 254,
+      "width": 309.90625,
+      "height": 30
+    }
+  }
+}

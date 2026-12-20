@@ -5,16 +5,28 @@ Default 1920x1080, 30 fps, MP4 H.264. Choose duration from the behavior being de
 
 Required order: brief title, agenda, feature scenes (browser/API/terminal/diff as relevant), concise summary. For a small smoke test, allow about 2–3 seconds for the title and agenda each, and 3–4 seconds for the summary. Include issue/title and revision. Show each relevant acceptance criterion and explicitly requested capture mode; omit irrelevant modes. Summarize verified and unresolved criteria separately. A connectivity command is terminal evidence; it does not substitute for requested backend/API evidence. If no application backend exists, use a clearly labelled synthetic local fixture when appropriate and report that scope.
 
+## Bundled music
+Music is disabled by default. An optional original CC0-1.0 background track is bundled at `skills/devloop-demo/assets/audio/jazz-piano-loop.ogg`: a 10.67 s seamless procedural jazz piano loop (see `PROVENANCE.md` and `LICENSE-CC0.txt` beside it; no attribution required). Demo configuration confines `music.path` to the artifact directory, so copy the asset into the artifact directory (e.g. `audio/jazz-piano-loop.ogg`) and enable it in the project or task config:
+
+```toml
+[demo.music]
+enabled = true
+path = "audio/jazz-piano-loop.ogg"
+license = "CC0-1.0"
+```
+
+Defaults: music volume 0.2, ducking 0.5 (music gain 0.1 during narration, 0.2 otherwise). When narration is enabled, music ducks only during the actual narration intervals and returns to its base level afterwards; without narration it stays at a constant background level. The music track fades in over 0.8 s and fades out over 1.5 s, clamped to a quarter of the total duration each so fades never overlap badly on short videos; narration is never faded.
+
 ## Application windows
-- Browser: recognizable tab strip, navigation controls and URL bar around the real viewport recording. Prefer native chrome when safely captured; otherwise label the surrounding shell as presentation framing. Do not present an authored URL bar as proof of navigation; assert the real page URL and outcome separately.
+- Browser: label the surrounding shell — recognizable tab strip, navigation controls and URL bar — as presentation framing around the real viewport recording. The URL bar is presentation framing sourced from the manifest, not captured navigation proof; assert the real page URL and outcome separately.
 - API: Postman-style window with method, actual sanitized URL, request headers/body, Send action, response status, measured duration and response body. Label a reconstructed evidence panel; it must be populated from a real request record, not imply that Postman itself was used. Keep request and response visible together when comparing them.
 - Terminal: bounded terminal window with title bar, prompt, command and output area. Use a PTY recording when interactive behavior matters; otherwise label the panel as replayed actual command/output. Keep command and key output readable at the delivered size.
 
 ## Scene choreography and highlights
 Each scene needs a visible action, execution boundary and observed result. Describe the actual behavior rather than simply displaying an application's final screen.
 - Browser: establish the URL or relevant control, highlight it, perform the real navigation/click/fill, then move the highlight to the resulting UI. Use real interaction timing and observed locator bounds from the capture; align overlays with viewport scaling and letterboxing. Keep result highlights clear of the evidence they explain.
-- API: show and highlight the payload first, activate Send, show a pending state, then reveal the captured response. Highlight status and the response fields that prove the behavior, with a brief caption connecting input to output. Do not show the response before Send. Preserve measured request duration; if a fast response is held for explanation or a wait is shortened, label that editorial timing separately.
-- Terminal: begin with an empty output area. Show the actual, sanitized command at the prompt and highlight it for roughly 1–1.5 seconds before execution. Then reveal real output in captured order and timing. Highlight a representative result and the final summary/exit status. Never show the command and completed response together at the beginning. If a recording has no per-line timing, label an ordered reveal as editorial playback rather than claiming it is live.
+- API: show and highlight the payload first, activate Send, then reveal the captured response. The current theme transitions input directly to result; if an editorial pending state is added it must be labelled editorial. Highlight status and the response fields that prove the behavior, with a brief caption connecting input to output. Do not show the response before Send. Preserve measured request duration; if a fast response is held for explanation or a wait is shortened, label that editorial timing separately.
+- Terminal: begin with an empty output area. Raw command arguments are never copied from the manifest; the prompt shows a sanitized command only when explicitly supplied, otherwise the placeholder `(command arguments not stored in capture)`. Highlight the shown command for roughly 1–1.5 seconds before execution. Then reveal real output in captured order and timing. Highlight a representative result and the final summary/exit status. Never show the command and completed response together at the beginning. If a recording has no per-line timing, label an ordered reveal as editorial playback rather than claiming it is live.
 - Use a high-contrast outline plus a short text label, pointer or caption; color alone is insufficient. Focus on one target at a time. Highlights emphasize existing evidence and must never mask secrets or fabricate state. Privacy masking remains a separate pre-capture requirement.
 
 ## Pacing and review
@@ -43,7 +55,7 @@ Manifest example:
   ]
 }
 ```
-Use relative paths confined to the artifact directory. Supported scene types: browser, api, terminal, diff. Each scene should include its input, execution and result beats, highlight targets and intended duration. Result records each scene's observed outcome, capture status, assertions, evidence path, covered criteria, redaction check, timing edits and renderer status. Distinguish native application capture from presentation shells and replayed evidence panels. A required demo is blocked if relevant criteria or explicitly requested modes lack evidence, captures fail, redaction is unresolved or MP4 validation fails.
+Use relative paths confined to the artifact directory. Supported scene types: browser, api, terminal, diff. Each scene should include its input, execution and result beats, highlight targets and intended duration. The render result JSON records status, output, per-scene cache status, `media_verified` and the result path; per-criterion narrative evidence lives in the task/evidence note and capture manifests. Distinguish native application capture from presentation shells and replayed evidence panels. A required demo is blocked if relevant criteria or explicitly requested modes lack evidence, captures fail, redaction is unresolved or MP4 validation fails.
 
 ## Tooling
 - Playwright: https://playwright.dev/docs/videos

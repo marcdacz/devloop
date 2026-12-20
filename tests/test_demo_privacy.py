@@ -63,6 +63,19 @@ class PrivacyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.terminal("unsafe\routput")
 
+    def test_command_fails_closed_on_secret_arguments(self):
+        p = self.policy("[terminal]\n*CUSTOM_SECRET*\n")
+        self.assertEqual(p.command("python3 check.py --verbose"), "python3 check.py --verbose")
+        for command in (
+            "fixture --token ARG_SENTINEL",
+            "fixture --api-key=ARG_SENTINEL",
+            "fixture --password ARG_SENTINEL",
+            "fixture API_KEY=ARG_SENTINEL",
+            "fixture CUSTOM_SECRET text",
+        ):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                p.command(command)
+
     def test_policy_revision_and_browser(self):
         first = self.policy()
         second = self.policy("[browser]\n.user-email\n")

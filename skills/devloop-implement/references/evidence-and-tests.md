@@ -1,0 +1,12 @@
+# Implementation evidence and test sensitivity
+
+## Focused checks and validation gate
+Run focused tests during edits and the complete required validation gate before handoff. Save full logs locally and return concise outcomes. Build and verify at the identified commit in an isolated worktree or clean checkout, so a dirty primary tree cannot silently change what the evidence describes. Use one worktree per task from the recorded base revision: when an earlier task's uncommitted delivery still sits in a worktree awaiting commit approval, start the next task in a fresh one rather than stacking two diffs that later review and the handoff hash can no longer separate. Reuse evidence only when relevant source, configuration, dependencies and environment are unchanged; identify invalidated evidence explicitly. Run appropriate tests and validation for the actual change. Map every acceptance criterion to observed evidence at the current commit or diff revision.
+
+## Tests must fail without their guard
+Every test that asserts a guard must fail when the guard is removed: valid prerequisites, so a foreign-key violation cannot stand in for the rule under test; one isolated constraint per case, so a second unique key is not what rejects the row; and failure injected through the real entry point, so the production transaction boundary is what rolls back. A suite that passes with its protection deleted is worse than none, because it buys confidence. Backend changes require the same criterion-by-criterion verification as frontend changes.
+
+## Documentation and native-isolation claims
+When the deliverable is documentation alone, label each claim with the evidence class it rests on — built and hash-verified, observed on the packaged artifact, or browser-only — and never merge them into one unqualified "verified". Documentation written before the native checks ran must be revised once they do; a reviewer reads the README against the evidence log and will fail claims the log does not carry.
+
+Before running native launch, replacement or startup-failure checks that touch persistent paths, verify isolation using the same launch mechanism the check will exercise. Use a disposable OS account or an equivalent fail-closed sandbox; a shell-only `HOME` override does not establish isolation for launches mediated by the OS. If isolation cannot be established before launch, leave those checks pending rather than probing against real user data. Follow project rules for independent review and the Definition of Done.

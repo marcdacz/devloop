@@ -1,0 +1,42 @@
+{
+  "type": "api",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "method": "POST",
+  "url": "http://127.0.0.1:53868/api/check?token=%5BREDACTED%5D",
+  "request_headers": {
+    "Authorization": "[REDACTED]",
+    "Accept": "application/json",
+    "Content-Type": "application/json"
+  },
+  "request_body": {
+    "query": "synthetic",
+    "password": "[REDACTED]"
+  },
+  "status": 200,
+  "passed": true,
+  "response_headers": [
+    {
+      "Server": "[REDACTED]"
+    },
+    {
+      "Date": "[REDACTED]"
+    },
+    {
+      "Content-Type": "application/json"
+    },
+    {
+      "Set-Cookie": "[REDACTED]"
+    },
+    {
+      "Content-Length": "103"
+    }
+  ],
+  "response_body": {
+    "result": "ok",
+    "checked": 3,
+    "echo": "synthetic",
+    "html": "<b>ok</b> & safe",
+    "password": "[REDACTED]"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "terminal",
+  "policy_revision": "efddbefe88fe42f5d39671ed392826acf8bd66d27e2838299987d66b63eedeeb",
+  "redaction": "applied_not_verified",
+  "exit_code": 0,
+  "passed": true,
+  "output": "INFO item 01: verification complete\nINFO item 02: verification complete\nINFO item 03: verification complete\nINFO item 04: verification complete\nINFO item 05: verification complete\nINFO item 06: verification complete\nINFO item 07: verification complete\nINFO item 08: verification complete\nINFO item 09: verification complete\nINFO item 10: verification complete\nINFO item 11: verification complete\nINFO item 12: verification complete\nINFO item 13: verification complete\nINFO item 14: verification complete\nINFO item 15: verification complete\nINFO item 16: verification complete\nWARN item 17: retry completed successfully\nINFO item 18: verification complete\nINFO item 19: verification complete\nINFO item 20: verification complete\nINFO item 21: verification complete\nINFO item 22: verification complete\nINFO item 23: verification complete\nINFO item 24: verification complete\nSUMMARY: 24 items checked\n"
+}

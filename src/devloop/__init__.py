@@ -1,1 +1,1 @@
-"""DevLoop development orchestration."""
+"""DevLoop deterministic utilities and skill installation."""

@@ -3,7 +3,7 @@
 ## Executive summary
 DevLoop owns lifecycle orchestration, not agent reasoning. Choose a typed adapter contract with Codex as the first implementation to enable local-first execution and future Claude Code/OpenCode integration without rewriting workflows.
 
-Status: accepted for MVP; runtime compatibility remains to be verified.
+Status: superseded by [ADR-0002](0002-skills-only-architecture.md); retained for history. Originally accepted for MVP; runtime compatibility remained to be verified.
 
 | Option | Pros | Cons | Decision |
 |---|---|---|---|

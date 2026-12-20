@@ -1,0 +1,24 @@
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #f6f4fb; background: #03050c; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.scene-preview { padding: 32px; }
+.preview-bar { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 24px; }
+.eyebrow { color: #b8b3c7; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+h1 { margin: 8px 0; font-size: 24px; line-height: 1.2; }
+p { margin: 0; color: #b8b3c7; font-size: 14px; line-height: 1.5; }
+.state-label { padding: 8px 12px; border: 1px solid #48445d; border-radius: 4px; color: #f6f4fb; font-size: 12px; font-weight: 700; }
+.canvas { width: 100%; aspect-ratio: 16/9; overflow: hidden; position: relative; background: #161528; border: 1px solid #36334a; }
+.canvas iframe { border: 0; width: 1920px; height: 1080px; transform-origin: top left; position: absolute; top: 0; left: 0; }
+.status { padding: 24px; }
+@media (max-width: 640px) { .scene-preview { padding: 16px; } .preview-bar { align-items: start; flex-direction: column; gap: 16px; } }
+
+.scene-preview.light { background: #f6f7fb; color: #171427; }
+.scene-preview.light .eyebrow, .scene-preview.light p { color: #4d4960; }
+.scene-preview.light .state-label { color: #171427; border-color: #8a8798; }
+.scene-preview.light .canvas { background: #fff; border-color: #a7a4b2; }
+
+.preview-controls { display: flex; align-items: center; gap: 16px; }
+.preview-controls label { display: flex; align-items: center; gap: 8px; color: inherit; font-size: 14px; font-weight: 700; }
+.preview-controls select { font: inherit; color: inherit; background: transparent; border: 1px solid #777389; border-radius: 4px; padding: 8px 12px; }
+.preview-controls select:focus-visible { outline: 3px solid #8f3ff2; outline-offset: 2px; }
+.preview-controls option { color: #171427; background: white; }
