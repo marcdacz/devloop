@@ -6,6 +6,14 @@ Run focused tests during edits and the complete required validation gate before 
 ## Tests must fail without their guard
 Every test that asserts a guard must fail when the guard is removed: valid prerequisites, so a foreign-key violation cannot stand in for the rule under test; one isolated constraint per case, so a second unique key is not what rejects the row; and failure injected through the real entry point, so the production transaction boundary is what rolls back. A suite that passes with its protection deleted is worse than none, because it buys confidence. Backend changes require the same criterion-by-criterion verification as frontend changes.
 
+## Stateful changes: verify repeat runs
+
+Changes to indexing, deduplication, caches, anchors/grouping, derived metadata or incremental state must be verified across repeated identical runs, not only a single fresh run. Include a regression test that executes the same input twice and asserts the second run is stable: no unexpected writes/copies, same counters/outputs, unchanged destination media and coherent database state. When feasible, also provide a reproducible two-run smoke/UAT script that a reviewer or owner can run against a representative fixture or isolated copy; record its output. Fix any mutation/invalidation path that makes reruns diverge.
+
+## Visual evidence
+
+When UI text, layout, completion output or sample generators change, update the render/sample generator and the PTY/visual smoke assertions in the same change; old assertions or samples are stale evidence. Capture actual scrollback/output for final states when possible, crop screenshots to clean bounds, verify dimensions, and inspect the final artifact before citing it. Documentation claims about visual appearance must name the artifact and revision they came from.
+
 ## Documentation and native-isolation claims
 When the deliverable is documentation alone, label each claim with the evidence class it rests on — built and hash-verified, observed on the packaged artifact, or browser-only — and never merge them into one unqualified "verified". Documentation written before the native checks ran must be revised once they do; a reviewer reads the README against the evidence log and will fail claims the log does not carry.
 

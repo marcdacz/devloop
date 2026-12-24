@@ -25,5 +25,7 @@ An approved plan never pre-approves unseen interfaces. Any new/changed API/IPC c
 
 Settle capability promises with one bounded real-runtime probe on synthetic inputs; record limits, keep probe code out of production, replace hedges with measurements. See [references/capability-probes.md](references/capability-probes.md).
 
+When a change introduces third-party code, model weights, runtime binaries, datasets or bundled assets, apply [references/asset-intake.md](references/asset-intake.md) before committing to redistribution, runtime/network behavior, footprint or packaging claims.
+
 ## Handoffs and routing
 Open with outcome, scope and decision. Recommend fix now, defer to named task, or accept with stated limitation. Separate owner-verifiable checks from automated/independent evidence. Record demo disposition without assuming consent. Handoffs carry canonical links, approved revision, branch/worktree, project routing, evidence and remaining criteria. Follow approved project routing; this skill specifies no model or harness. Owner-controlled escalation needs explicit approval; never silently upgrade, fallback or spawn a supervisor.
