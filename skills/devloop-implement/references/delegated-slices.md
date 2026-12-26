@@ -15,7 +15,9 @@ harness or project configuration, not shared skills.
   files.
 - Keep one writer per file at a time. The coordinator may prepare non-overlapping
   docs or probes while a worker edits source, but must not touch worker-owned
-  files or run conflicting builds against the same target directory.
+  files or run conflicting builds against the same target directory. Taking
+  over worker-owned files requires stopping the worker first; see Monitoring
+  and stop conditions.
 
 ## Slice sizing
 
@@ -30,6 +32,9 @@ harness or project configuration, not shared skills.
 - Right-size test slices: add focused tests in the implementation slice when
   small; otherwise batch closely related tests for the same module into one
   bounded test slice instead of creating a session per test theme.
+- Sequence tests in large or existing test files: get one focused scenario
+  compiling and passing before adding the next. A large unverified block of
+  new tests is not a small slice.
 
 ## Preflight handoff
 
@@ -38,10 +43,21 @@ Before dispatch, give the worker:
 - repository or worktree path and base revision;
 - allowed files and an explicit list of files not to touch;
 - existing public/internal signatures, field names, error types and patterns
-  taken from the current source — never guessed;
+  taken from the current source — never guessed — plus test helpers, fixtures
+  and identifiers that new code must not shadow or redefine; require the worker
+  to report a mismatch instead of silently working around it;
 - required behavior, edge cases and deterministic tie-breakers;
+- capacity and overlap arithmetic for bounded-state behavior (ring buffers,
+  caches, retention windows, quotas): state the limit and check that fixture or
+  flood counts do not evict entries the test expects to survive in a shared
+  bucket;
+- the cheapest focused compile/check command to run immediately after the first
+  substantive edit and after each added test, before adding the next; require
+  full failure diagnostics in reports instead of a short tail that can hide the
+  first error;
 - focused test and lint command(s), expected duration and stop conditions;
-- report shape: changed files, commands run, results, uncertainties/risks.
+- report shape: changed files, commands run, results, first failing output
+  verbatim when blocked, uncertainties/risks.
 
 Inspect current code before writing the prompt when anything may have changed.
 State assumptions explicitly and give the worker permission to report a mismatch
@@ -53,12 +69,24 @@ instead of inventing an API.
   local harness. Record expected duration before dispatch; small slices should
   normally finish well within it, while large spikes/slices should be split or
   given an explicit larger budget.
-- Observe progress through the harness's available lifecycle or session tools.
-  If a worker appears stalled, makes no useful progress, or exceeds its budget,
-  interrupt it, inspect partial changes and logs, record the cause, and split or
-  narrow the slice. Never resend the same prompt unchanged.
-- Stop after two failed attempts on the same error without new evidence. Report
-  the blocker, exact failing output and next diagnostic instead of looping.
+- Observe progress through the harness's available lifecycle or session tools
+  and concrete workspace activity (recent file changes, a running focused
+  command, new evidence). If a worker appears stalled, makes no useful
+  progress, or exceeds its budget, interrupt it, inspect partial changes and
+  logs, record the cause, and split or narrow the slice. Never resend the same
+  prompt unchanged. Session liveness alone is not progress: when the last
+  focused check failed and no observable progress occurs for the configured
+  stall window, treat the worker as stalled.
+- Stop at the first failing focused check: report the exact error and location
+  and resolve or report it before adding more code or tests; never append
+  changes on top of a red check. Stop after two failed attempts on the same
+  error without new evidence. Report the blocker, exact failing output and next
+  diagnostic instead of looping.
+- To take over, interrupt or wait until the worker is idle, inspect its partial
+  diff and logs, record the cause, and only then edit the worker-owned files.
+  Never edit alongside a live worker. Rerun the focused check and complete gate
+  after takeover; worker evidence from before the takeover is stale and must
+  not be presented as current.
 - Prefer a bounded follow-up in the same worker conversation for targeted fixes
   or one-test additions; this preserves slice context. Start a fresh worker when
   the task changes materially or the existing conversation is polluted by a
