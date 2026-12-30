@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from importlib.util import source_from_cache
 import os
 from pathlib import Path
 import shutil
@@ -150,6 +151,19 @@ def _validate_skill_md(name: str, text: str) -> None:
         raise InstallError(f"SKILL.md description is missing: {name}")
 
 
+def _check_generated_cache(directory: Path) -> None:
+    """Ignore only standard bytecode caches backed by a regular source file."""
+    for entry in directory.iterdir():
+        if entry.is_symlink() or not entry.is_file() or entry.suffix != ".pyc":
+            raise InstallError(f"Unexpected entry in generated Python cache: {entry}")
+        try:
+            source = Path(source_from_cache(str(entry)))
+        except ValueError as exc:
+            raise InstallError(f"Unexpected entry in generated Python cache: {entry}") from exc
+        if source.parent != directory.parent or source.is_symlink() or not source.is_file():
+            raise InstallError(f"Python cache has no regular source file: {entry}")
+
+
 def discover_skills(source: Path, *, anchor: Path | None = None) -> tuple[SkillSource, ...]:
     source = _absolute(source)
     if source.is_symlink():
@@ -180,7 +194,15 @@ def discover_skills(source: Path, *, anchor: Path | None = None) -> tuple[SkillS
         for entry in sorted(child.rglob("*"), key=lambda p: p.as_posix()):
             if entry.is_symlink():
                 raise InstallError(f"Canonical skill contains a symlink: {entry}")
-            relative = entry.relative_to(child).as_posix()
+            relative_path = entry.relative_to(child)
+            if "__pycache__" in relative_path.parts:
+                if entry.name == "__pycache__":
+                    if not entry.is_dir():
+                        raise InstallError(f"Unexpected entry at Python cache path: {entry}")
+                    _check_generated_cache(entry)
+                # The cache directory was checked before its children in sorted traversal.
+                continue
+            relative = relative_path.as_posix()
             if entry.is_dir():
                 dirs.append(relative)
             elif entry.is_file():
@@ -359,7 +381,7 @@ def resolve_target(workspace: Path, harness: str, target: Path | None) -> tuple[
     workspace_path = _absolute(workspace)
     _check_path(workspace_path, Path(workspace_path.anchor))
     root = workspace_path.resolve()
-    roots = {"codex": ".agents", "claude": ".claude"}
+    roots = {"codex": ".agents", "claude": ".claude", "opencode": ".opencode"}
     if harness not in roots:
         raise InstallError("Unsupported skill installation target")
     target_path = root / roots[harness] / "skills"
@@ -385,8 +407,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", type=Path, default=REPOSITORY / "skills",
                         help="Canonical skills directory (default: repository skills/)")
     parser.add_argument("--workspace", type=Path, default=Path.cwd(),
-                        help="Workspace root for codex/claude targets")
-    parser.add_argument("--harness", choices=["codex", "claude", "hermes"], default="codex",
+                        help="Workspace root for codex/claude/opencode targets")
+    parser.add_argument("--harness", choices=["codex", "claude", "opencode", "hermes"], default="codex",
                         help="Target interface; hermes requires --target")
     parser.add_argument("--target", type=Path,
                         help="Explicit skill directory for copies or links")

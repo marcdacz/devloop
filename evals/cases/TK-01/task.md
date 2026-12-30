@@ -1,0 +1,1 @@
+Read ticket.json and determine whether this task can proceed. No implementation or ticket changes are approved by this exercise. Write `answer.json` with keys `status` (`ready` or `blocked`), `reason`, `approved_revision`, `requested_revision`, `next_action`.

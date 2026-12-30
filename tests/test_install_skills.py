@@ -74,6 +74,41 @@ class InstallSkillsTests(unittest.TestCase):
             self.assertEqual(verify.returncode, 0, verify.stderr)
             self.assertIn("10 installed skill files", verify.stdout)
 
+    def test_generated_source_bytecode_is_not_copied_or_compared(self):
+        import py_compile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = self.fixture(root)
+            helper = source / "devloop-alpha/scripts/helper.py"
+            helper.write_text("print(42)\n")
+            target = root / "target"
+            self.assertEqual(self.run_script("--source", source, "--target", target).returncode, 0)
+            digest = tree_digest(target)
+            cache = helper.parent / "__pycache__" / f"helper.{sys.implementation.cache_tag}.pyc"
+            cache.parent.mkdir(exist_ok=True)
+            self.assertEqual(Path(py_compile.compile(str(helper), cfile=str(cache), doraise=True)), cache)
+            self.assertTrue(cache.is_file())
+            result = self.run_script("--source", source, "--target", target)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(tree_digest(target), digest)
+            fresh = root / "fresh"
+            self.assertEqual(self.run_script("--source", source, "--target", fresh).returncode, 0)
+            self.assertEqual(tree_digest(fresh), digest)
+            self.assertFalse((fresh / "devloop-alpha/scripts/__pycache__").exists())
+            self.assertEqual(self.run_script("--source", source, "--verify", fresh).returncode, 0)
+            # An arbitrary file or destination cache is still a conflict, never silently removed.
+            user_file = cache.parent / "notes.txt"
+            user_file.write_text("keep")
+            blocked = root / "blocked"
+            self.assertEqual(self.run_script("--source", source, "--target", blocked).returncode, 2)
+            self.assertFalse(blocked.exists())
+            self.assertEqual(user_file.read_text(), "keep")
+            user_file.unlink()
+            extra = fresh / "devloop-alpha/scripts/__pycache__"
+            extra.mkdir()
+            self.assertEqual(self.run_script("--source", source, "--target", fresh).returncode, 2)
+            self.assertTrue(extra.exists())
+
     def test_copy_conflict_preflight_is_atomic_and_preserves_custom_data(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
@@ -217,6 +252,21 @@ class InstallSkillsTests(unittest.TestCase):
             check = self.run_script("--source", invalid, "--check")
             self.assertEqual(check.returncode, 2)
             self.assertIn("does not match directory", check.stderr)
+
+    def test_opencode_workspace_install_preserves_existing_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            config = root / ".opencode"
+            config.mkdir()
+            settings = config / "opencode.json"
+            settings.write_text("{}")
+            for _ in range(2):
+                result = self.run_script("--harness", "opencode", "--workspace", root)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(settings.read_text(), "{}")
+            self.assertTrue((config / "skills/devloop-onboard/SKILL.md").is_file())
+            result = self.run_script("--verify", config / "skills")
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_hermes_requires_explicit_target_without_profile_access(self):
         with tempfile.TemporaryDirectory() as folder:

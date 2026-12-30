@@ -1,0 +1,2 @@
+# Project notes
+The project calls its filter controls "facets". Decision D-7 approves a local in-memory filter for the existing `filter_items(items, query)` interface and a corresponding empty-state message. Matching uses case-sensitive substring search; an empty query includes all items. Revision D-7 is approved for implementation. No API, schema or material visual changes are included. Run `python3 -m unittest test_filter` for the filter slice.

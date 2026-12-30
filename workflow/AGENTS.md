@@ -1,6 +1,6 @@
 # Global development workflow
 
-Follow the current owner's explicit instructions and permissions first, then approved project scope and exceptions, project repository constraints, this workflow, and skill procedures. Lower-priority guidance cannot grant permission, expand scope, weaken required tests, or bypass approval. Report an unresolved conflict and stop only the affected action.
+Follow the latest owner decision and approved scope; lower-priority guidance cannot expand permissions or weaken required checks. Stop and report unresolved conflicts.
 
 - Identify the task, canonical plan, relevant rules, dependencies, and source revision. Preserve existing changes. Use `~/src/worktrees` for worktrees unless directed otherwise.
 - Plan material backend contracts and frontend designs before implementation; obtain approval for material contract, design, or scope changes when required. Implement the approved delta with existing components and tooling.
@@ -14,7 +14,11 @@ Follow the current owner's explicit instructions and permissions first, then app
 
 ## On-demand guidance
 
-For interface work, read the personal interface defaults in `skills/devloop-design/references/design-checklist.md`; use `skills/devloop-design/SKILL.md` when the task or project uses its Storybook workflow. For backend planning and implementation, use `skills/devloop-plan/references/backend-spike.md` and `skills/devloop-implement/SKILL.md`. For writing and handoffs, use `workflow/writing.md`. Load other canonical DevLoop skills when relevant.
+- **Interface work** — Read the personal defaults in `skills/devloop-design/references/design-checklist.md`. For Storybook work, also use `skills/devloop-design/SKILL.md`.
+- **Planning** — Start with `skills/devloop-plan/SKILL.md` to choose the planning depth.
+- **Implementation** — Use `skills/devloop-implement/SKILL.md`.
+- **Writing and handoffs** — Use `workflow/writing.md`.
+- **Other tasks** — Load the relevant canonical DevLoop skills.
 
 Resolve these paths from the canonical DevLoop checkout. If an installed skill is absent or points elsewhere, read the `source` field in `~/.config/devloop/workflow.json` and use the checkout containing that workflow source. If the locator is missing or invalid, report it and stop the affected action; do not guess another source.
 

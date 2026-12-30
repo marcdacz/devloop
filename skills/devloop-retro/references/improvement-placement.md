@@ -11,6 +11,8 @@ Return a concise inline report by default: scope/limitations, strongest findings
 | Verification | Observable success, relevant checks and material risks/limitations |
 | Benefit | Expected improvement, without invented savings percentages |
 
+When the owner opts in to measurement, use existing harness records to compare a defined baseline and period; report missing data and avoid new monitors or invented savings.
+
 Use the smallest appropriate home:
 - Project scripts/configuration for deterministic checks, capture, environment setup and enforcement.
 - Project `AGENTS.md` for recurring repository-specific rules and routing.

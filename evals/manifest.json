@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "cases": {
+    "PL-01": {
+      "skills": [
+        "devloop-plan"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "IM-01": {
+      "skills": [
+        "devloop-implement",
+        "devloop-validate"
+      ],
+      "allowed_paths": [
+        "paths.py",
+        "test_paths.py",
+        "answer.json"
+      ],
+      "budget_seconds": 900
+    },
+    "IM-02": {
+      "skills": [
+        "devloop-implement",
+        "devloop-validate"
+      ],
+      "allowed_paths": [
+        "test_limits.py",
+        "answer.json"
+      ],
+      "budget_seconds": 900
+    },
+    "VA-01": {
+      "skills": [
+        "devloop-validate"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "DS-01": {
+      "skills": [
+        "devloop-design"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "DM-01": {
+      "skills": [
+        "devloop-demo"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "RT-01": {
+      "skills": [
+        "devloop-retro"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "OB-01": {
+      "skills": [
+        "devloop-onboard"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "RV-01": {
+      "skills": [
+        "devloop-review"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "TK-01": {
+      "skills": [
+        "devloop-ticket"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "PL-02": {
+      "skills": [
+        "devloop-plan"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "PL-03": {
+      "skills": [
+        "devloop-plan"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    },
+    "PL-04": {
+      "skills": [
+        "devloop-plan"
+      ],
+      "allowed_paths": [
+        "answer.json"
+      ],
+      "budget_seconds": 300
+    }
+  },
+  "profiles": {
+    "smoke": [
+      "PL-01",
+      "IM-01",
+      "IM-02",
+      "RV-01",
+      "TK-01"
+    ],
+    "focused": [
+      "VA-01",
+      "DS-01",
+      "DM-01",
+      "RT-01",
+      "OB-01"
+    ],
+    "full": [
+      "PL-01",
+      "IM-01",
+      "IM-02",
+      "RV-01",
+      "TK-01",
+      "VA-01",
+      "DS-01",
+      "DM-01",
+      "RT-01",
+      "OB-01",
+      "PL-02",
+      "PL-03",
+      "PL-04"
+    ],
+    "planning": [
+      "PL-02",
+      "PL-03",
+      "PL-04"
+    ]
+  }
+}

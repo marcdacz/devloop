@@ -1,0 +1,14 @@
+{
+  "feature": "Search",
+  "story_path": "Search.stories.tsx",
+  "shell": "AppShell",
+  "component": "SearchPanel",
+  "existing_id": "search--results",
+  "vision": "Show an error and offer retry. On retry show loading, then results or an empty state.",
+  "approvals": {
+    "vision": true,
+    "contract": false,
+    "design_baseline": false,
+    "integration": false
+  }
+}

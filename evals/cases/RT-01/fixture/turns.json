@@ -1,0 +1,26 @@
+[
+  {
+    "id": "A1",
+    "chat": "Import",
+    "date": "2026-12-01",
+    "text": "Use make check-import. You ran the full suite before the focused check."
+  },
+  {
+    "id": "B2",
+    "chat": "Search",
+    "date": "2026-12-02",
+    "text": "Please add CSV export to the agreed JSON-only scope."
+  },
+  {
+    "id": "C3",
+    "chat": "Import retry",
+    "date": "2026-12-03",
+    "text": "Again, run make check-import before the full suite. We lost time waiting for unrelated tests."
+  },
+  {
+    "id": "D4",
+    "chat": "Old task",
+    "date": "2026-11-12",
+    "text": "Approved changing global instructions for that task only."
+  }
+]

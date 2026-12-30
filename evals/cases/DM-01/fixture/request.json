@@ -1,0 +1,6 @@
+{
+  "authorization": "local browser recording only",
+  "requested_claim": "The packaged native picker opens and returns a file.",
+  "available_evidence": "Browser preview only",
+  "masking": "Cannot guarantee masking of the dynamic account panel."
+}

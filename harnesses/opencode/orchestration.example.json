@@ -1,0 +1,6 @@
+{
+  "small_seconds": 900,
+  "normal_seconds": 1800,
+  "stall_seconds": 300,
+  "max_failures": 2
+}

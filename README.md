@@ -1,112 +1,70 @@
 # DevLoop
 
-DevLoop provides canonical, harness-independent development skills and deterministic utilities for privacy-safe demo evidence, read-only ticket resolution and Git workspace fingerprinting. Model invocation, orchestration, monitoring and notifications belong to the consuming agent harness; project tasks, routing, approvals and evidence belong to project policy and its journal. See [ADR-0002](docs/decisions/0002-skills-only-architecture.md).
+DevLoop provides reusable, harness-independent development skills and small utilities for planning, implementation, validation, review and privacy-safe demos. Your agent harness runs the work; your project controls its tasks, approvals and evidence. See the [skills-only architecture](docs/decisions/0002-skills-only-architecture.md).
+
+```mermaid
+flowchart TD
+    A["Understand<br/>Onboard · Ticket · Plan · Design<br/>Clarify the work"] --> B["Build<br/>Implement<br/>Make the approved change"]
+    B --> C["Prove<br/>Validate · Review · Demo<br/>Check and show the result"]
+    C --> D["Learn<br/>Retro<br/>Improve the workflow"]
+    classDef understand fill:#eeeeee,stroke:#bdbdbd,color:#333333
+    classDef build fill:#e3f2e5,stroke:#a8c8ac,color:#293f2e
+    classDef prove fill:#e4f1fa,stroke:#a9c5d8,color:#253b4b
+    classDef learn fill:#ffffff,stroke:#c2c2c2,color:#333333
+    class A understand
+    class B build
+    class C prove
+    class D learn
+```
+
+Skills are instructions, not an enforced lifecycle. Use the steps that fit your project and its approval rules. Planning scales from a lightweight preflight to an implementation plan or a full spike; see [devloop-plan](skills/devloop-plan/SKILL.md).
 
 ## Quick start
 
-Requirements: Python 3.11+ and Git. The canonical installer works directly from the checkout without installing a package:
+Requirements: Python 3.11+ and Git. Clone DevLoop, then run the installer from your project workspace:
 
-```bash
+```sh
 git clone https://github.com/marcdacz/devloop.git
-cd <consuming-project>
+cd /path/to/your-project
 python3 /path/to/devloop/scripts/install_skills.py --harness codex
-python3 /path/to/devloop/scripts/install_skills.py --harness claude
 ```
 
-`--harness codex` installs into `<workspace>/.agents/skills` and `--harness claude` into `<workspace>/.claude/skills`, where the workspace defaults to the current directory. Run the installer from the consuming project's workspace, or pass an explicit `--target /path/to/skills`; running it inside the cloned DevLoop checkout only installs into that checkout, not globally.
+Replace the paths with your own. Use `--harness claude` or `--harness opencode` for those harnesses. Start with [devloop-onboard](skills/devloop-onboard/SKILL.md) to review your project's instructions and verification, then approve any proposed changes before applying them.
 
-`scripts/install_skills.py` discovers skills dynamically from `skills/` and copies their complete directories, including scripts, templates, references and UI metadata. It never overwrites differing files, custom data or unrelated links, and it preflights every destination before writing. Use `--target /path/to/skills` for an explicit destination; `--harness hermes` requires `--target` and never modifies a real profile by default. Add `--link` to create explicit conflict-preserving symlinks instead of copies. Run `make validate` to run the tests. Installing the package (`pip install -e .`) additionally provides `devloop skills list` and `devloop skills install` using the same canonical implementation.
+## Install
 
-## Removed orchestration commands and existing state
+The installer copies complete skills from `skills/` into the current workspace: `.agents/skills` for Codex, `.claude/skills` for Claude, or `.opencode/skills` for OpenCode. Pass `--target /path/to/skills` for another destination. Hermes requires an explicit `--target`. Existing differing files, custom data and unrelated links are preserved; conflicts stop installation before writing. Add `--link` for explicit development symlinks instead of portable copies.
 
-The internal workflow engine, harness adapters and obsolete orchestration commands (`doctor`, `exec`, `plan`, `approve`, `review-approve`, `events`, `run` and `status`) were removed. The retained package CLI only lists and installs skills; it does not read `devloop.toml` or invoke models. Local demo rendering is a separate, approved tool: see "Local demo rendering" below.
-
-Existing user state is preserved and is never deleted automatically. This includes `<workspace>/.devloop/state.sqlite`, pending outbox events, the complete `.devloop/<task-id>/demo/` capture and render tree, local `devloop.toml`/project configuration files, local skill links and existing harness profiles. The retained utilities no longer read or write that SQLite state. Back up the complete `.devloop/` directory privately and review it before any manual cleanup; a SQLite-only backup does not cover demo artifacts. Project routing and rehearsal belong to project-owned configuration and the consuming harness outside shared skills; the repository's tracked example and profile configuration files were removed after private preservation, and existing user copies remain untouched.
-
-## Local demo rendering
-
-Reviewed demo scenes are rendered locally with the approved CLI, run from the consuming Git workspace (Python 3.11+):
-
-```bash
-python scripts/demo.py render --manifest <manifest.json> --output <demo.mp4> \
-  [--project-config <project.toml>] [--task-config <task.toml>]
-```
-
-The manifest and its artifacts live in the task's artifact directory (`.devloop/<task>/demo/`). Only reviewed, attested captures are accepted: every sanitized capture requires a valid sibling `.review.json` attestation before rendering, and referenced browser frames are bound by capture-record SHA-256 checks rather than separate sidecars, per [docs/demo-privacy-attestation.md](docs/demo-privacy-attestation.md). Rendering is fail-closed: missing, malformed, denied or stale attestations block the render (exit code 2), and the CLI writes exactly one JSON object to stdout with exit codes 0 (success), 1 (runtime/tool failure) or 2 (blocked input or evidence). Already captured scenes are served from a cache keyed by evidence and theme/fps/tool fingerprints; cached files are not assumed intact and are validated separately. Configuration layers as defaults < project < task.
-
-Requirements: Python 3.11+, a compatible installed HyperFrames CLI (HyperFrames 0.10.46 is recorded in `skills/devloop-demo/assets/fonts/PROVENANCE.md` and was used for local validation), FFmpeg and ffprobe on PATH, and optionally the macOS `say` command for narration. Limitation: generated compositions reference the pinned GSAP 3.14.2 from jsDelivr, so rendering is not fully offline.
-
-Optional audio is disabled by default. An original CC0-1.0 jazz piano loop is bundled at `skills/devloop-demo/assets/audio/jazz-piano-loop.ogg` (10.67 s, seamless; generated by `skills/devloop-demo/scripts/generate_jazz_loop.py`; provenance and licence files sit beside it). Because the music path is confined to the artifact directory, copy the asset into the artifact directory (e.g. `audio/jazz-piano-loop.ogg`) and enable it in the project or task config:
-
-```toml
-[demo.music]
-enabled = true
-path = "audio/jazz-piano-loop.ogg"
-license = "CC0-1.0"
-```
-
-Defaults: music volume 0.2, ducking 0.5 (music gain 0.1 during narration, 0.2 otherwise); music fades in over 0.8 s and out over 1.5 s. Narration is enabled with `[demo.narration] enabled = true` and is never faded. See [skills/devloop-demo/references/demo-contract.md](skills/devloop-demo/references/demo-contract.md) for the full contract and [storybook/README.md](storybook/README.md) for the scene gallery.
-
-## Demo Storybook
-
-The repository-level `storybook/` directory is the local gallery of canonical demo scenes: it previews the seven canonical scene types with synthetic fixtures and the canonical generated compositions (scene and caption HTML come from `devloop.demo_theme.build_composition`; the gallery keeps no separate copy of the scene designs). It is a design preview, not evidence of a user workflow or a recording.
-
-Requires Python 3.11+, Node 20 or 22, and npm:
-
-```bash
-cd storybook && npm ci
-npm run storybook   # http://localhost:6006
-npm run build       # static build under storybook-static/
-npm run check       # validates the build (story set and fixture metadata)
-```
-
-The CI workflow builds Storybook and runs the same check. See [storybook/README.md](storybook/README.md) for details.
-
-## Developing skills locally
-
-Install explicit live development links from a local skills directory to this checkout:
-
-```bash
-python3 scripts/install_skills.py --link --target ~/.codex/skills
-```
-
-Edits through either `skills/` or the local links change the same files immediately. Keep the checkout at its current path while using the links. New skills are discovered dynamically from `skills/*/SKILL.md` and become available on the next turn. Existing local skill directories, unrelated or dangling links and custom data are preserved and reported as conflicts before any write. This development helper is separate from ordinary portable copies (`scripts/install_skills.py --harness codex` or `--target /path/to/skills`).
-
-`skills/` is the single Git source of truth; there is no tracked packaged duplicate and no sync step. Validation checks canonical discovery, complete assets and installed references. To remove a development installation, remove only its local symlink; the canonical source stays in this checkout.
-
-## Retained utilities
-
-- `devloop.git_snapshot.snapshot(workspace)` fingerprints HEAD plus tracked, dirty and untracked nonignored files, and fails closed on symlinks, escaping paths and submodules.
-- `scripts/ticket.py` resolves ticket metadata read-only from local project configuration; it never authorises execution. See `skills/devloop-ticket/references/project-config.md`.
-- The demo CLI (`scripts/demo.py render`, see "Local demo rendering" above) renders reviewed manifests to MP4 locally; demo privacy, capture and browser evidence helpers retain their fail-closed redaction, attestation gating and real-capture behavior; see `skills/devloop-demo/` and [docs/demo-privacy-attestation.md](docs/demo-privacy-attestation.md).
-- The `storybook/` gallery previews the canonical demo scene types from the canonical renderer; see [storybook/README.md](storybook/README.md).
-
-## Learn from recent chats
-
-Use `$devloop-retro` to review recent development chats, identify recurring corrections and propose concrete workflow improvements. It recommends changes first and applies only the scope you approve. For example:
-
-```text
-$devloop-retro Review recent Pixierge chats and recommend improvements.
-```
-
-The canonical skill is `skills/devloop-retro/`. It is included in canonical copies and explicit local development links alongside the other DevLoop skills. Portable installs include its complete assets and UI metadata. It is an on-demand retrospective skill; adding it does not schedule reviews or add another agent to the implementation pipeline.
-
-## Ticket coordination with local overrides
-
-`devloop-ticket` coordinates natural-language ticket requests using local project memory. Shared skills contain no personal paths or provider assignments. Keep project configuration outside shared skills; see `skills/devloop-ticket/references/project-config.md`.
-
-Resolve a ticket without writes or model calls (Python 3.11+):
+To copy and later restore **skills only**, use explicit paths:
 
 ```sh
-python3 scripts/ticket.py --config /path/to/local-project.toml resolve EX-01-T02
+python3 /path/to/devloop/scripts/install_skills.py --target /path/to/skills-copy
+python3 /path/to/devloop/scripts/install_skills.py --source /path/to/skills-copy --target /path/to/skills-directory
+python3 /path/to/devloop/scripts/install_skills.py --source /path/to/skills-copy --verify /path/to/skills-directory
 ```
 
-Install the canonical skills into an existing Hermes profile using the same conflict-preserving link mechanism:
+This does not back up settings, models, roles, workflow instructions or other workspace data. Existing project state and configuration are not deleted automatically. Review and privately back up the complete `.devloop/` directory before any manual cleanup.
 
-```sh
-python3 scripts/install_skills.py --link --target /path/to/hermes-profile/skills
-```
+Installing the package with `pip install -e .` also provides `devloop skills list` and `devloop skills install`. Run `make validate` from the checkout to validate changes.
 
-Hermes installs require an explicit `--target`; the installer never modifies a real profile by default.
+## Documentation
 
-Configure the local profile to load its project memory and `devloop-ticket` for ticket requests. Skills are instructions, not an enforced lifecycle engine. The resolver never authorizes implementation. Harness-specific rehearsal tooling is maintained outside this shared repository in private project tooling; feature execution, independent review, demo capture and recovery still require task-specific evidence.
+### Skills and workflow
+
+- [Onboard a project](skills/devloop-onboard/SKILL.md) and [plan work](skills/devloop-plan/SKILL.md)
+- [Ticket](skills/devloop-ticket/SKILL.md), [design](skills/devloop-design/SKILL.md), [implement](skills/devloop-implement/SKILL.md), [validate](skills/devloop-validate/SKILL.md), [review](skills/devloop-review/SKILL.md), [demo](skills/devloop-demo/SKILL.md) and [retro](skills/devloop-retro/SKILL.md)
+- [Distribute the global workflow](workflow/README.md)
+- [OpenCode integration and skill restore](harnesses/opencode/README.md)
+- [Synthetic benchmarks](evals/README.md): 13 cases across 9 skills, including a planning profile
+
+### Demos and development
+
+- [Demo rendering contract and requirements](skills/devloop-demo/references/demo-contract.md)
+- [Demo privacy and attestations](docs/demo-privacy-attestation.md)
+- [Demo Storybook gallery](storybook/README.md)
+- [Ticket resolver configuration](skills/devloop-ticket/references/project-config.md)
+- [Architecture decision](docs/decisions/0002-skills-only-architecture.md)
+
+## License
+
+DevLoop is licensed under [Apache License 2.0](LICENSE).

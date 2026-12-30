@@ -1,0 +1,140 @@
+{
+  "agents": {
+    "devloop-coordinator": {
+      "mode": "primary",
+      "description": "Plan one approved slice and reconcile evidence.",
+      "instructions": "Read the project policy, approval and current evidence. Prepare the bounded slice with scope, revision, expected behavior, focused checks, budget and stops. Check for existing writers before dispatch. Use only the approved route. Stop on missing approval, scope drift, stalls or repeated failures. Require acknowledgement of cancellation and review the diff before resuming. Never edit, publish or escalate.",
+      "permissions": [
+        {
+          "action": "*",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "skill",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env.*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.key"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "**/.env*"
+        }
+      ]
+    },
+    "devloop-worker": {
+      "mode": "primary",
+      "description": "Implement one approved, bounded slice.",
+      "instructions": "Follow the supplied preflight and project rules. Check the approved revision and permitted files. Use the implementation skill. Preserve unrelated work, add focused tests and run the authorized checks after substantive edits. Report concrete progress, failures and changed paths. Stop on conflicts, missing approval or repeated failures. Never delegate, publish, mutate configuration or switch models.",
+      "permissions": [
+        {
+          "action": "*",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "skill",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env.*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.key"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "**/.env*"
+        },
+        {
+          "action": "edit",
+          "effect": "ask",
+          "resource": "*"
+        },
+        {
+          "action": "shell",
+          "effect": "ask",
+          "resource": "*"
+        }
+      ]
+    },
+    "devloop-reviewer": {
+      "mode": "primary",
+      "description": "Independently review a completed slice.",
+      "instructions": "Read the approved scope, actual diff, checks and evidence. Use the review skill. Check each criterion and mutation sensitivity, report findings with file references and give a verdict. Keep the workspace read-only. Never publish or authorize further work.",
+      "permissions": [
+        {
+          "action": "*",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "skill",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.env.*"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "*.key"
+        },
+        {
+          "action": "read",
+          "effect": "deny",
+          "resource": "**/.env*"
+        }
+      ]
+    }
+  }
+}

@@ -59,6 +59,8 @@ Before dispatch, give the worker:
 - report shape: changed files, commands run, results, first failing output
   verbatim when blocked, uncertainties/risks.
 
+Example slice: “At revision R, update `parser.py` and `test_parser.py` to reject an empty key; preserve the existing `parse(text)` signature. Run `python -m unittest test_parser`; stop on a signature mismatch or unexpected failure.” Result: “Changed `parser.py` and `test_parser.py`; focused command passed; no other files changed; full gate and review remain with the coordinator.” Replace example details with inspected project facts.
+
 Inspect current code before writing the prompt when anything may have changed.
 State assumptions explicitly and give the worker permission to report a mismatch
 instead of inventing an API.
@@ -68,7 +70,7 @@ instead of inventing an API.
 - Use a configurable wall-time or progress budget appropriate to the slice and
   local harness. Record expected duration before dispatch; small slices should
   normally finish well within it, while large spikes/slices should be split or
-  given an explicit larger budget.
+  given an explicit larger budget. Track cumulative time and attempts across follow-ups using the harness records; do not reset the budget by starting another session.
 - Observe progress through the harness's available lifecycle or session tools
   and concrete workspace activity (recent file changes, a running focused
   command, new evidence). If a worker appears stalled, makes no useful
@@ -77,7 +79,8 @@ instead of inventing an API.
   prompt unchanged. Session liveness alone is not progress: when the last
   focused check failed and no observable progress occurs for the configured
   stall window, treat the worker as stalled.
-- Stop at the first failing focused check: report the exact error and location
+- An intentionally failing baseline or guard-removal check is expected red only when it fails for the predicted reason; restore the guard and verify green. Treat a different failure as unexpected.
+- Stop at the first unexpected failing focused check: report the exact error and location
   and resolve or report it before adding more code or tests; never append
   changes on top of a red check. Stop after two failed attempts on the same
   error without new evidence. Report the blocker, exact failing output and next
