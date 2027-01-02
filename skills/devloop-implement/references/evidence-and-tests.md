@@ -3,6 +3,19 @@
 ## Focused checks and validation gate
 Run focused tests during edits and the complete required validation gate before handoff. Save full logs locally and return concise outcomes. Build and verify at the identified commit in an isolated worktree or clean checkout, so a dirty primary tree cannot silently change what the evidence describes. Use one worktree per task from the recorded base revision: when an earlier task's uncommitted delivery still sits in a worktree awaiting commit approval, start the next task in a fresh one rather than stacking two diffs that later review and the handoff hash can no longer separate. Reuse evidence only when relevant source, configuration, dependencies and environment are unchanged; identify invalidated evidence explicitly. Run appropriate tests and validation for the actual change. Map every acceptance criterion to observed evidence at the current commit or diff revision.
 
+## Test naming and isolation
+
+Follow the project's test naming conventions; if it has none, use unit
+`[MethodName]_[Scenario]_[ExpectedResult]`, integration
+`[Command]_[Scenario]_[ExpectedOutcome]`, E2E `[Action]_[Target]_[Outcome]`,
+and performance `[TestType]_[ServiceOrJourney]_[TrafficShape]`. Use PascalCase
+segments in test titles and snake_case for Rust identifiers. Keep tests in the
+project's standard layout (unit beside source or in the agreed test tree,
+integration in the platform's integration suite, E2E in dedicated spec folders).
+Do not encode private ticket IDs, acceptance-criterion numbers or planning
+decision IDs in code comments, test names, fixtures or committed docs; describe
+the behavior directly. Planning references belong in the project task store.
+
 ## Tests must fail without their guard
 Every test that asserts a guard must fail when the guard is removed: valid prerequisites, so a foreign-key violation cannot stand in for the rule under test; one isolated constraint per case, so a second unique key is not what rejects the row; and failure injected through the real entry point, so the production transaction boundary is what rolls back. A suite that passes with its protection deleted is worse than none, because it buys confidence. Backend changes require the same criterion-by-criterion verification as frontend changes.
 
