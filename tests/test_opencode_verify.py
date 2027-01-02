@@ -44,6 +44,9 @@ class VerifyTests(unittest.TestCase):
         self.git("add", "a.txt")
         passed = self.verify("--kind", "focused", "--check", "python3 -c \"print('ok')\"")
         self.assertEqual(passed.returncode, 0, passed.stderr)
+        shell_check = self.verify("--kind", "focused", "--check",
+                                  "python3 -c 'print(\"ok\")'")
+        self.assertEqual(shell_check.returncode, 0, shell_check.stderr)
         tree = self.git("write-tree")
         stamp = self.stamp_dir() / "focused" / f"{tree}.json"
         self.assertEqual(json.loads(stamp.read_text())["exit_code"], 0)

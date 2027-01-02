@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shlex
 import subprocess
 import sys
 import time
@@ -47,14 +46,14 @@ def target_tree(workspace, kind):
 def run(args):
     workspace = args.workspace.resolve(strict=True)
     tree = target_tree(workspace, args.kind)
-    command = shlex.split(args.check)
+    command = args.check.strip()
     if not command:
         raise ValueError("Check command is empty")
     stamp_dir = git_dir(workspace) / "devloop-verify" / args.kind
     stamp_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     started = time.time()
-    result = subprocess.run(command, cwd=workspace, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True)
+    result = subprocess.run(["/bin/sh", "-c", command], cwd=workspace,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     duration = round(time.time() - started, 3)
     sys.stdout.write(result.stdout)
     log = stamp_dir / f"{tree}.log"
