@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Require a passing full-gate verification stamp for the pushed HEAD tree."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=Path.cwd(), text=True).strip())
+value = subprocess.check_output(["git", "rev-parse", "--git-dir"], cwd=root, text=True).strip()
+git_dir = Path(value) if Path(value).is_absolute() else (root / Path(value)).resolve()
+tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip()
+stamp = git_dir / "devloop-verify" / "full" / f"{tree}.json"
+if not stamp.is_file():
+    print(f"BLOCKED: no full-gate verification stamp for HEAD tree {tree}\n"
+          f"Run: python3 /path/to/devloop/harnesses/opencode/verify.py --workspace {root} "
+          f"--kind full --check '<full gate>'", file=sys.stderr)
+    sys.exit(1)
+record = json.loads(stamp.read_text())
+if record.get("kind") != "full" or record.get("tree") != tree or record.get("exit_code") != 0:
+    print(f"BLOCKED: full-gate verification stamp for HEAD tree {tree} is not passing", file=sys.stderr)
+    sys.exit(1)
+print(f"devloop verify: full-gate stamp OK for HEAD tree {tree}")

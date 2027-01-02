@@ -55,6 +55,18 @@ class OpenCodeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 worker.preflight(self.root, {**request, **changes})
 
+    def test_small_slice_allows_one_file_or_tightly_coupled_pair(self):
+        (self.root / "a.txt").write_text("a")
+        (self.root / "b.txt").write_text("b")
+        (self.root / "c.txt").write_text("c")
+        request = {"revision": "1", "approval": "1", "files": ["a.txt", "b.txt"],
+                   "check": ["python3", "-B", "check.py"], "task": "edit", "size": "small"}
+        self.assertEqual(set(worker.preflight(self.root, request)), {"a.txt", "b.txt"})
+        with self.assertRaises(ValueError):
+            worker.preflight(self.root, {**request, "files": ["a.txt", "b.txt", "c.txt"]})
+        self.assertEqual(len(worker.preflight(self.root, {**request, "size": "normal",
+                                                          "files": ["a.txt", "b.txt", "c.txt"]})), 3)
+
     def test_interruption_requires_verified_shutdown_and_matching_files(self):
         target = self.root / "sample"
         target.write_text("original")

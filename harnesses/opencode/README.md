@@ -1,5 +1,9 @@
 # OpenCode workspace integration
 
+For a new machine or another person replicating this setup, follow
+[onboarding.md](onboarding.md) and start the local routing block from
+[local-agents.example.md](local-agents.example.md).
+
 These optional tools use native OpenCode roles and the CLI. They require
 Python 3.11+, POSIX file locking and process groups, and OpenCode with
 `run --standalone --archived --agent --model --format json`. The tested
@@ -25,10 +29,24 @@ actions. For unattended operation, grant only the exact approved resources
 in a disposable project. Never use blanket auto-approval. Confirm effective
 settings via the CLI, including any inherited rules.
 
+## Direct edits and cost control
+
+The coordinator may directly apply predecided exact mechanical edits (renames,
+literal replacements, path moves, comment removals) when no worker is active.
+Use a worker slice only when delegation saves tokens or time. For delegated
+mechanical work, the coordinator supplies the exact old-to-new mapping and the
+worker applies it with a terse report; do not ask the worker to invent names or
+emit mapping tables. Do not embed private ticket IDs, acceptance-criterion
+numbers or decision IDs in code comments; describe behavior directly.
+
 ## Run a bounded slice
 
 The coordinator inspects the project, approvals, actual entry points and
-tests and prepares one specific request. A trusted operator verifies approval
+tests and prepares one specific request. This [slice.py](slice.py) runner is the
+worker slice mechanism; keep it the single dispatch path rather than adding a
+parallel wrapper. The tested OpenCode CLI does not expose tool-call interception
+to plugins, so dispatch discipline and [verify.py](verify.py) plus git hooks are
+the enforcement boundary. A trusted operator verifies approval
 against the current revision and supplies the request file. The matching IDs
 are a consistency check. They do not authenticate approval. Use existing
 regular files and a trusted, reviewed check command. This is not a sandbox.
@@ -57,8 +75,10 @@ python3 slice.py --workspace "$workspace" --state "$private_state"   --request "
 Monitor completed edit events and file changes. The wrapper stops on repeated
 tool errors, inactivity, timeouts, cancellation and observed scope violations.
 It checks the local process group and runs the approved focused command after
-a successful edit. Inspect actual changes, tool logs and test evidence before
-acceptance. Use a fresh read-only reviewer with the approved model and the
+a successful edit. Small slices list one file or a tightly coupled pair; a
+worker keeps reports terse and does not run tests the caller runs. Inspect
+actual changes, tool logs and test evidence before acceptance and before
+committing each batch; do not accumulate unvalidated commits. Use a fresh read-only reviewer with the approved model and the
 actual diff. A successful check still requires independent review.
 
 On interruption, inspect pending.json, the evidence directory, current
@@ -70,6 +90,33 @@ and model changes require owner approval.
 ```sh
 python3 slice.py --state "$private_state" --reconcile
 ```
+
+## Verification stamps and git hooks
+
+Use [verify.py](verify.py) to run an approved check and stamp the verified tree:
+
+```sh
+git add <approved files>
+python3 verify.py --workspace "$workspace" --kind focused --check '<approved check>'
+# then review and commit
+```
+
+For the complete pre-PR/push gate, run on a clean committed worktree:
+
+```sh
+python3 verify.py --workspace "$workspace" --kind full --check '<full gate>'
+```
+
+Install the optional local hooks for a repository (back up any existing hook
+configuration first):
+
+```sh
+git -C "$workspace" config --local core.hooksPath "$PWD/hooks"
+```
+
+`hooks/pre-commit` requires a passing `focused` stamp matching the staged tree;
+`hooks/pre-push` requires a passing `full` stamp matching `HEAD^{tree}`. The
+hooks are backstops; they do not replace review or owner push approval.
 
 ## Copy and restore skills
 

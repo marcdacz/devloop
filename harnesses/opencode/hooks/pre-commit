@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Require a passing focused verification stamp for the staged tree."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=Path.cwd(), text=True).strip())
+value = subprocess.check_output(["git", "rev-parse", "--git-dir"], cwd=root, text=True).strip()
+git_dir = Path(value) if Path(value).is_absolute() else (root / Path(value)).resolve()
+tree = subprocess.check_output(["git", "write-tree"], cwd=root, text=True).strip()
+stamp = git_dir / "devloop-verify" / "focused" / f"{tree}.json"
+if not stamp.is_file():
+    print(f"BLOCKED: no focused verification stamp for staged tree {tree}\n"
+          f"Stage the changes and run: python3 /path/to/devloop/harnesses/opencode/verify.py "
+          f"--workspace {root} --kind focused --check '<approved check>'", file=sys.stderr)
+    sys.exit(1)
+record = json.loads(stamp.read_text())
+if record.get("kind") != "focused" or record.get("tree") != tree or record.get("exit_code") != 0:
+    print(f"BLOCKED: verification stamp for staged tree {tree} is not passing", file=sys.stderr)
+    sys.exit(1)
+print(f"devloop verify: focused stamp OK for staged tree {tree}")

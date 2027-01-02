@@ -40,6 +40,8 @@ def preflight(workspace, request):
         if Path(name).is_absolute() or ".." in Path(name).parts or path.resolve() != path:
             raise ValueError("Unsafe file scope")
         files[name] = fingerprint(path)
+    if request["size"] == "small" and len(files) > 2:
+        raise ValueError("A small slice lists at most one file or a tightly coupled pair")
     return files
 
 
@@ -211,8 +213,10 @@ def run(args):
         pending_temp.write_text(json.dumps({"evidence": str(run_dir), "revision": request["revision"]}))
         pending_temp.replace(pending)
         prompt = ("One approved slice. Read the stated files first. Stop on any scope or approval "
-                  "mismatch. Do not delegate or request expanded permissions. The caller runs the "
-                  "approved check after the slice. Preflight: " + json.dumps(request))
+                  "mismatch. Do not delegate or request expanded permissions. Do not run tests or "
+                  "builds; the caller runs the approved check after the slice. Keep the final "
+                  "report terse: changed files, outcome and blockers only; no mapping tables or "
+                  "long explanations. Preflight: " + json.dumps(request))
         command = [args.cli, "run", "--standalone", "--archived", "--agent", "devloop-worker",
                    "--model", args.model, "--format", "json", prompt]
         started = time.monotonic()

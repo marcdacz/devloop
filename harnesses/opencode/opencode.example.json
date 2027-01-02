@@ -45,7 +45,7 @@
     "devloop-worker": {
       "mode": "primary",
       "description": "Implement one approved, bounded slice.",
-      "instructions": "Follow the supplied preflight and project rules. Check the approved revision and permitted files. Use the implementation skill. Preserve unrelated work, add focused tests and run the authorized checks after substantive edits. Report concrete progress, failures and changed paths. Stop on conflicts, missing approval or repeated failures. Never delegate, publish, mutate configuration or switch models.",
+      "instructions": "Follow the supplied preflight and project rules. Check the approved revision and permitted files. Use the implementation skill. Preserve unrelated work and add focused tests where required. Do not run tests or builds when the caller says it runs the approved check. Keep reports terse: changed files, outcome and blockers only; no long mapping tables. Stop on conflicts, missing approval or repeated failures. Never delegate, publish, mutate configuration or switch models.",
       "permissions": [
         {
           "action": "*",
